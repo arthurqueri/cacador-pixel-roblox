@@ -6,6 +6,13 @@
 -- Action      (cliente -> servidor)  (acao: string, arg: any?)
 --             acoes: "upgradeClick" | "upgradeCrit" | "evolve" (arg=creatureId)
 --                    | "setBiome" (arg=biomeId) | "rebirth" | "requestState"
+--                    | "claimDaily" | "redeemCode" (arg=codigo)
+--                    | "claimQuest" (arg=questId)
+--                    | "requestLeaderboard" (arg="phase"|"rebirths")
+--                    | "setSetting" (arg={key=string, value=boolean|string})
+--                    | "ackOffline"
+--             Loja Robux usa MarketplaceService direto no cliente (prompt);
+--             posse/recibo são validados no servidor.
 -- StateUpdate (servidor -> cliente)  snapshot completo do estado do jogador
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
