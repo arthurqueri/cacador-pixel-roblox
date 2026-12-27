@@ -31,13 +31,24 @@ definidos só em `src/shared/Remotes.luau`):
 | Remote | Direção | Payload |
 |---|---|---|
 | `Attack` | cliente → servidor | sem argumentos ("cliquei") |
-| `Action` | cliente → servidor | `(acao: string, arg: any?)` — `upgradeClick`, `upgradeCrit`, `evolve` (arg=creatureId), `setBiome` (arg=biomeId), `rebirth`, `requestState` |
+| `Action` | cliente → servidor | `(acao: string, arg: any?)` — `upgradeClick`, `upgradeCrit`, `evolve` (arg=creatureId), `setBiome` (arg=biomeId), `rebirth`, `requestState`, `claimDaily`, `redeemCode` (arg=código), `claimQuest` (arg=questId), `requestLeaderboard` (arg="phase"/"rebirths"), `setSetting` (arg={key,value}), `ackOffline` |
 | `StateUpdate` | servidor → cliente | snapshot completo (ver `snapshot()` em Main.server.luau) |
 
-Snapshot atual: `coins, gems, level, xp, xpNext, phase, biomeId, rebirths,
-rebirthMult, clickDamage, clickLevel, clickCost, critChance, critLevel,
-critCost, dps, creatures, enemyId, enemyHp, enemyMaxHp, isBoss,
-bossSecondsLeft, eventSeq, lastDamage, lastCrit, message`.
+Snapshot atual: `coins, gems, level, xp, xpNext, phase, maxPhase, biomeId,
+rebirths, rebirthMult, clickDamage, clickLevel, clickCost, critChance,
+critLevel, critCost, dps, slots, creatures, enemyId, enemyHp, enemyMaxHp,
+isBoss, bossSecondsLeft, eventSeq, lastDamage, lastCrit, message, passes,
+boostSecondsLeft, offlineCoins, offlineSeconds, daily, quests, settings,
+leaderboard`.
+Loja Robux: cliente chama `MarketplaceService:PromptGamePassPurchase/
+PromptProductPurchase`; posse é verificada no servidor
+(`UserOwnsGamePassAsync`, cache em `session.passes`) e recibo é processado
+em `ProcessReceipt` idempotente (PurchaseId em `processedPurchases`, salva
+antes de confirmar). IDs `0` na Config = "Em breve", sem efeito. Códigos
+promocionais vivem SÓ no servidor (`CODES` em Main.server.luau) — nunca na
+Config compartilhada. Ranking: OrderedDataStores
+`MonsterHunterPixel_Phase_v1`/`_Rebirths_v1`, escrita com throttle, leitura
+top 10 sob demanda com rate-limit.
 `eventSeq` incrementa a cada mensagem/evento para o cliente animar dano
 flutuante sem duplicar. Se adicionar campo ao snapshot, adicione nos dois
 lados (servidor monta, cliente lê em `render(state)`).
@@ -49,25 +60,30 @@ default.project.json          # projeto Rojo (name: monster-hunter-pixel)
 src/
 ├── shared/                   # -> ReplicatedStorage.Shared
 │   ├── Config.luau           # TODOS os dados: Balance, Upgrades, Biomes (5),
-│   │                         #   Creatures (12), RarityWeight, helpers
-│   │                         #   (xpForNextLevel, upgradeCost, creatureDps)
+│   │                         #   Creatures (12), RarityWeight, DailyRewards,
+│   │                         #   QuestPool, Gamepasses, Products, Sounds, helpers
+│   ├── Format.luau           # Format.number (K/M/B/T) e Format.duration
 │   └── Remotes.luau          # definição única dos RemoteEvents
 ├── server/                   # -> ServerScriptService
 │   ├── Main.server.luau      # sessões, combate, captura, boss, upgrades,
-│   │                         #   biomas, rebirth, tick DPS 1s, snapshot
+│   │                         #   biomas, rebirth, offline, daily, códigos, quests,
+│   │                         #   loja (passes/recibos), ranking, tick 1s, snapshot
 │   └── PlayerData.luau       # DataStore "MonsterHunterPixel_v1", sanitize,
 │                             #   autosave 60s, BindToClose, fallback em memória
 └── client/                   # -> StarterPlayer.StarterPlayerScripts
     └── Main.client.luau      # HUD inteiro por código (ScreenGui), render(state),
-                              #   dano flutuante, abas Criaturas/Biomas/Rebirth
+                              #   dano flutuante, modais Criaturas/Biomas/Rebirth/
+                              #   Loja/Diária/Códigos/Quests/Dex/Ranking/Config
 docs/                         # ANTIGRAVITY, BACKLOG, ASSETS, BALANCE
 assets/                       # sprites/ backgrounds/ icons/ (fonte PNG; ver assets/README.md)
 ```
 
 SaveData (PlayerData): `coins, gems, level, xp, clickLevel, critLevel, phase,
-biomeId, rebirths, creatures: { [creatureId]: nivel }`.
-**Campo novo no save = adicionar em `defaultData()`** — o `sanitize()` já
-preenche campos faltantes em saves antigos automaticamente (compara tipo).
+maxPhase, biomeId, rebirths, creatures, lastSeen, dailyStreak,
+dailyLastClaimDay, redeemedCodes, processedPurchases, questDay,
+questProgress, questClaimed, boostEndsAt, settings`.
+**Campo novo no save = adicionar em `defaultData()` + validar no
+`sanitize()`** — saves antigos ganham os campos faltantes automaticamente.
 Nunca renomear campo existente sem migração: quebra o save dos jogadores.
 
 ## Regras inegociáveis
@@ -104,9 +120,9 @@ Nunca renomear campo existente sem migração: quebra o save dos jogadores.
   `raizancestral`, `floresta`).
 - `local` sempre; serviços via `game:GetService(...)` no topo; `WaitForChild`
   para o que o Rojo sincroniza (`Shared`, `Config`, `Remotes`, `PlayerData`).
-- Helpers de UI do cliente: reusar `makeFrame/makeLabel/makeButton/corner/
-  formatNumber` em vez de criar Instance na mão repetido.
-- Números exibidos ao jogador passam por `formatNumber` (1.2K, 3.4M...).
+- Helpers de UI do cliente: reusar `makeFrame/makeLabel/makeButton/corner`
+  e `Format.number` (shared) em vez de criar Instance na mão repetido.
+- Números exibidos ao jogador passam por `Format.number` (1.2K, 3.4M, 5.6B, 7.8T...).
 - Aleatoriedade no servidor com `Random.new()` (já existe `rng` no Main).
 
 ## Como testar
