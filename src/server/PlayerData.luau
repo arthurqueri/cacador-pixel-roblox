@@ -55,6 +55,7 @@ export type SaveData = {
 	questProgress: { [string]: number }, -- questId -> progresso
 	questClaimed: { [string]: boolean },
 	boostEndsAt: number, -- os.time() em que o boost 2x dano acaba; 0 = sem boost
+	tutorialDone: boolean,
 	settings: Settings,
 }
 
@@ -80,6 +81,7 @@ function PlayerData.defaultData(): SaveData
 		questProgress = {},
 		questClaimed = {},
 		boostEndsAt = 0,
+		tutorialDone = false,
 		settings = {
 			music = true,
 			sfx = true,
@@ -163,6 +165,13 @@ local function sanitize(raw: any): SaveData
 		end
 	end
 	data.creatures = creatures
+
+	if type(raw.tutorialDone) == "boolean" then
+		data.tutorialDone = raw.tutorialDone
+	elseif data.level > 1 or data.phase > 1 or data.rebirths > 0 or next(data.creatures) ~= nil then
+		-- Save antigo (anterior ao tutorial): não incomoda jogadores veteranos
+		data.tutorialDone = true
+	end
 
 	if type(raw.settings) == "table" then
 		local s = raw.settings

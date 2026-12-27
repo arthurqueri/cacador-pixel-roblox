@@ -31,14 +31,14 @@ definidos só em `src/shared/Remotes.luau`):
 | Remote | Direção | Payload |
 |---|---|---|
 | `Attack` | cliente → servidor | sem argumentos ("cliquei") |
-| `Action` | cliente → servidor | `(acao: string, arg: any?)` — `upgradeClick`, `upgradeCrit`, `evolve` (arg=creatureId), `setBiome` (arg=biomeId), `rebirth`, `requestState`, `claimDaily`, `redeemCode` (arg=código), `claimQuest` (arg=questId), `requestLeaderboard` (arg="phase"/"rebirths"), `setSetting` (arg={key,value}), `ackOffline` |
+| `Action` | cliente → servidor | `(acao: string, arg: any?)` — `upgradeClick`, `upgradeCrit`, `evolve` (arg=creatureId), `setBiome` (arg=biomeId), `rebirth`, `requestState`, `claimDaily`, `redeemCode` (arg=código), `claimQuest` (arg=questId), `requestLeaderboard` (arg="phase"/"rebirths"), `setSetting` (arg={key,value}), `ackOffline`, `completeTutorial` |
 | `StateUpdate` | servidor → cliente | snapshot completo (ver `snapshot()` em Main.server.luau) |
 
 Snapshot atual: `coins, gems, level, xp, xpNext, phase, maxPhase, biomeId,
 rebirths, rebirthMult, damageMult, clickDamage, clickLevel, clickCost, critChance,
 critLevel, critCost, dps, slots, creatures, enemyId, enemyHp, enemyMaxHp,
 isBoss, bossSecondsLeft, eventSeq, damageSeq, lastDamage, lastCrit, message, passes,
-boostSecondsLeft, offlineCoins, offlineSeconds, daily, quests, settings,
+boostSecondsLeft, tutorialDone, offlineCoins, offlineSeconds, daily, quests, settings,
 leaderboard`.
 Loja Robux: cliente chama `MarketplaceService:PromptGamePassPurchase/
 PromptProductPurchase`; posse é verificada no servidor

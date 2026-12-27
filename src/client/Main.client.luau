@@ -536,6 +536,46 @@ offlineBtn.Activated:Connect(function()
 	Remotes.Action:FireServer("ackOffline")
 end)
 
+-- Tutorial de primeiro minuto (P0-4): não bloqueia cliques na criatura
+local TUTORIAL_STEPS = {
+	"1/4 • Clique na criatura no centro para atacar e ganhar moedas e XP!",
+	"2/4 • Derrote monstros para tentar capturá-los — eles causam DPS sozinhos.",
+	"3/4 • Compre upgrades à direita e evolua suas criaturas na aba Criaturas.",
+	"4/4 • Suba de nível para abrir novos biomas e faça Rebirth no nível 15!",
+}
+local tutorialStep = 1
+local tutorialDismissed = false
+local tutorialPanel = makeFrame(root, UDim2.fromScale(0.6, 0.11), UDim2.fromScale(0.2, 0.76), COLORS.Panel)
+ensureMinTouchTarget(tutorialPanel, 280, 64)
+tutorialPanel.Visible = false
+tutorialPanel.ZIndex = 12
+local tutorialText = makeLabel(tutorialPanel, UDim2.fromScale(0.64, 0.88), UDim2.fromScale(0.03, 0.06), TUTORIAL_STEPS[1], 14, COLORS.Coins)
+tutorialText.TextWrapped = true
+tutorialText.ZIndex = 13
+local tutorialNextBtn = makeButton(tutorialPanel, UDim2.fromScale(0.16, 0.72), UDim2.fromScale(0.68, 0.14), "Próximo", COLORS.AccentDark)
+ensureMinTouchTarget(tutorialNextBtn, 44, 44)
+tutorialNextBtn.ZIndex = 13
+local tutorialSkipBtn = makeButton(tutorialPanel, UDim2.fromScale(0.13, 0.72), UDim2.fromScale(0.85, 0.14), "Pular", COLORS.PanelLight)
+ensureMinTouchTarget(tutorialSkipBtn, 44, 44)
+tutorialSkipBtn.ZIndex = 13
+
+local function finishTutorial()
+	tutorialDismissed = true
+	tutorialPanel.Visible = false
+	Remotes.Action:FireServer("completeTutorial")
+end
+
+tutorialNextBtn.Activated:Connect(function()
+	if tutorialStep < #TUTORIAL_STEPS then
+		tutorialStep += 1
+		tutorialText.Text = TUTORIAL_STEPS[tutorialStep]
+		tutorialNextBtn.Text = if tutorialStep == #TUTORIAL_STEPS then "Entendi!" else "Próximo"
+	else
+		finishTutorial()
+	end
+end)
+tutorialSkipBtn.Activated:Connect(finishTutorial)
+
 -- Dano flutuante + shake -------------------------------------------------------
 local rng = Random.new()
 local function showFloatingDamage(amount: number, isCrit: boolean)
@@ -914,6 +954,13 @@ local function render(state: any)
 	end
 	sideBadges.Quests.Visible = claimableQuests > 0
 	sideBadges.Quests.Text = tostring(claimableQuests)
+
+	-- Tutorial de primeiro minuto (servidor controla persistência via tutorialDone)
+	if state.tutorialDone == false and not tutorialDismissed then
+		tutorialPanel.Visible = true
+	else
+		tutorialPanel.Visible = false
+	end
 
 	-- Modal de ganhos offline (servidor já creditou; botão só confirma leitura)
 	if state.offlineCoins > 0 and state.offlineCoins ~= offlineAckedCoins then

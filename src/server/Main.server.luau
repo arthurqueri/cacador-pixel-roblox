@@ -250,6 +250,7 @@ local function snapshot(session: Session)
 		-- sistemas novos
 		passes = session.passes,
 		boostSecondsLeft = math.max(0, data.boostEndsAt - os.time()),
+		tutorialDone = data.tutorialDone,
 		offlineCoins = session.offlineCoins,
 		offlineSeconds = session.offlineSeconds,
 		daily = dailySnapshot(session),
@@ -529,6 +530,12 @@ Remotes.Action.OnServerEvent:Connect(function(player: Player, action: any, arg: 
 	elseif action == "ackOffline" then
 		session.offlineCoins = 0
 		session.offlineSeconds = 0
+		pushState(player)
+	elseif action == "completeTutorial" then
+		if not data.tutorialDone then
+			data.tutorialDone = true
+			PlayerData.save(player, data)
+		end
 		pushState(player)
 	elseif action == "upgradeClick" then
 		local cost = Config.upgradeCost("ClickDamage", data.clickLevel)

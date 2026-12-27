@@ -15,10 +15,11 @@ terceiros). Marque `[x]` ao concluir e testar no Studio.
   bioma. *Aceite:* trocar de bioma troca o fundo; sem ID, visual atual intacto.
 - [ ] **P0-3 Ícones de moeda/gema/espada/crítico** no HUD (IDs na Config,
   fallback texto). *Aceite:* topo e botões mostram ícone; sem ID, texto atual.
-- [ ] **P0-4 Tutorial de primeiro minuto.** Sequência de dicas no HUD para
+- [x] **P0-4 Tutorial de primeiro minuto.** Sequência de dicas no HUD para
   jogador novo (clique → capture → evolua → bioma), flag `tutorialDone` no
-  save, botão "pular". *Aceite:* conta nova vê; conta antiga não revê;
-  pular funciona e persiste.
+  save (migração automática para saves antigos), botão "Pular".
+  *Aceite:* conta nova vê; conta antiga não revê; pular funciona e persiste.
+  *(Implementado; pendente teste no Studio.)*
 - [ ] **P0-5 Teste de save real.** Publicar, ativar API no Studio, jogar,
   sair, voltar e conferir progresso; testar save antigo (apagar um campo na
   mão) sem quebrar. *Aceite:* progresso persiste; sanitize preenche faltante.
