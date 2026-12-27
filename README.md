@@ -19,6 +19,15 @@ o dano permanente. Tema, nomes e criaturas são originais.
    Vulcão → Abismo), com criaturas mais fortes e recompensas maiores.
 6. No nível 15, o **Rebirth** reseta moedas/nível/fase/upgrades (mantém as
    criaturas) e dá **+50% de dano permanente** por rebirth.
+7. **Botões laterais**: **Loja** (gamepasses e pacotes — "Em breve" até criar
+   os IDs no Creator Dashboard), **Diária** (recompensa de 7 dias com
+   sequência), **Códigos** (ex.: `BEMVINDO`), **Quests** diárias valendo
+   gemas, **Dex** (coleção com silhuetas), **Ranking** global (fase máxima e
+   rebirths) e **Config** (música, efeitos, reduzir movimento, qualidade).
+8. Ao voltar depois de um tempo fora, suas criaturas geram **moedas offline**
+   (50% do DPS, teto de 8h) e o jogo mostra o modal de boas-vindas.
+   Só as **8 criaturas de maior DPS** contam para o DPS passivo (slots;
+   gamepass libera +4).
 
 ## Estrutura do projeto
 
@@ -53,6 +62,7 @@ Crie cada item exatamente neste lugar e cole o conteúdo do arquivo:
 |---|---|---|
 | `src/shared/Config.luau` | `ReplicatedStorage > Shared` (crie a pasta `Shared`) | ModuleScript chamado `Config` |
 | `src/shared/Remotes.luau` | `ReplicatedStorage > Shared` | ModuleScript chamado `Remotes` |
+| `src/shared/Format.luau` | `ReplicatedStorage > Shared` | ModuleScript chamado `Format` |
 | `src/server/PlayerData.luau` | `ServerScriptService` | ModuleScript chamado `PlayerData` |
 | `src/server/Main.server.luau` | `ServerScriptService` | Script chamado `Main` |
 | `src/client/Main.client.luau` | `StarterPlayer > StarterPlayerScripts` | LocalScript chamado `Main` |
@@ -112,11 +122,28 @@ Dica: desenhe em grade pequena (ex.: 64×64) e exporte ampliado com
 - **Cooldown de clique** no servidor (0,12s) ignora auto-clickers/exploits.
 - Saldos nunca vêm do cliente; não há como forjar moedas pelo HUD.
 
-## Limitações honestas do MVP
+## Ativar a loja (gamepasses e produtos)
+
+A loja já funciona na UI, mas os itens mostram **"Em breve"** enquanto os IDs
+estiverem `0` na `Config.luau`. Para ativar:
+
+1. Publique o jogo e abra o **Creator Dashboard > seu jogo > Monetization**.
+2. Crie os 6 **Passes** (Auto-Clique 99, 2x Moedas 199, 2x Dano 199, Sorte de
+   Captura 249, +4 Slots 299, VIP 399 Robux) e cole cada ID em
+   `Config.Gamepasses[].gamePassId`.
+3. Crie os **Developer Products** (50/250/750 gemas e boost 2x dano) e cole
+   os IDs em `Config.Products[].productId`.
+4. Efeitos são aplicados só com posse/recibo confirmados no servidor;
+   `ProcessReceipt` é idempotente (não credita duas vezes).
+
+## Limitações honestas
 
 - Sprites são placeholders coloridos até você subir os decals.
-- Sem quests diárias, ranking global, gacha, gamepasses ou sons (próximos passos
-  naturais; a estrutura de RemoteEvents já comporta).
+- Sons são placeholder: toggles funcionam e persistem, mas `Config.Sounds`
+  está com IDs vazios (silencioso) até colar IDs de áudio.
+- Sem gacha/ovos nem eventos temporários ainda (ver `docs/BACKLOG.md`).
+- Tag VIP aparece no HUD e na lista de jogadores (leaderstats); tag no chat
+  não foi implementada.
 - Balanceamento é um ponto de partida: ajuste HP/recompensas/custos na
   `Config.luau` jogando e sentindo a curva.
 - O DPS tick é de 1 segundo e o snapshot inteiro é reenviado a cada ação —
