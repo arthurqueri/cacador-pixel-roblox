@@ -22,6 +22,13 @@ do
 	end
 end
 
+export type Settings = {
+	music: boolean,
+	sfx: boolean,
+	reduceMotion: boolean,
+	quality: string, -- "alta" | "baixa"
+}
+
 export type SaveData = {
 	coins: number,
 	gems: number,
@@ -30,9 +37,20 @@ export type SaveData = {
 	clickLevel: number,
 	critLevel: number,
 	phase: number,
+	maxPhase: number, -- maior fase já alcançada (ranking)
 	biomeId: string,
 	rebirths: number,
 	creatures: { [string]: number }, -- creatureId -> nível
+	lastSeen: number, -- os.time() do último save (ganhos offline); 0 = nunca
+	dailyStreak: number, -- dias consecutivos de recompensa diária
+	dailyLastClaimDay: number, -- número do dia UTC do último resgate; 0 = nunca
+	redeemedCodes: { [string]: boolean },
+	processedPurchases: { [string]: boolean }, -- PurchaseId -> já creditado
+	questDay: number, -- dia UTC das quests atuais; 0 = sem quests
+	questProgress: { [string]: number }, -- questId -> progresso
+	questClaimed: { [string]: boolean },
+	boostEndsAt: number, -- os.time() em que o boost 2x dano acaba; 0 = sem boost
+	settings: Settings,
 }
 
 function PlayerData.defaultData(): SaveData
@@ -44,33 +62,118 @@ function PlayerData.defaultData(): SaveData
 		clickLevel = 0,
 		critLevel = 0,
 		phase = 1,
+		maxPhase = 1,
 		biomeId = "floresta",
 		rebirths = 0,
 		creatures = {},
+		lastSeen = 0,
+		dailyStreak = 0,
+		dailyLastClaimDay = 0,
+		redeemedCodes = {},
+		processedPurchases = {},
+		questDay = 0,
+		questProgress = {},
+		questClaimed = {},
+		boostEndsAt = 0,
+		settings = {
+			music = true,
+			sfx = true,
+			reduceMotion = false,
+			quality = "alta",
+		},
 	}
 end
 
--- Garante que dados antigos/parciais ganhem os campos novos.
+local function numberField(raw: any, fallback: number, minValue: number?): number
+	if type(raw) ~= "number" or raw ~= raw then
+		return fallback
+	end
+	local value = math.floor(raw)
+	if minValue ~= nil then
+		value = math.max(minValue, value)
+	end
+	return value
+end
+
+local function boolSet(raw: any): { [string]: boolean }
+	local result: { [string]: boolean } = {}
+	if type(raw) == "table" then
+		for key, value in pairs(raw) do
+			if type(key) == "string" and value == true then
+				result[key] = true
+			end
+		end
+	end
+	return result
+end
+
+local function numberMap(raw: any): { [string]: number }
+	local result: { [string]: number } = {}
+	if type(raw) == "table" then
+		for key, value in pairs(raw) do
+			if type(key) == "string" and type(value) == "number" and value == value then
+				result[key] = math.max(0, math.floor(value))
+			end
+		end
+	end
+	return result
+end
+
+-- Garante que dados antigos/parciais ganhem os campos novos (migração).
+-- Campo novo no save = adicionar em defaultData() + validar aqui.
 local function sanitize(raw: any): SaveData
 	local data = PlayerData.defaultData()
 	if type(raw) ~= "table" then
 		return data
 	end
-	for key, value in pairs(data) do
-		if type(raw[key]) == type(value) then
-			(data :: any)[key] = raw[key]
-		end
+	data.coins = numberField(raw.coins, 0, 0)
+	data.gems = numberField(raw.gems, 0, 0)
+	data.level = numberField(raw.level, 1, 1)
+	data.xp = numberField(raw.xp, 0, 0)
+	data.clickLevel = numberField(raw.clickLevel, 0, 0)
+	data.critLevel = numberField(raw.critLevel, 0, 0)
+	data.phase = numberField(raw.phase, 1, 1)
+	data.maxPhase = math.max(data.phase, numberField(raw.maxPhase, data.phase, 1))
+	if type(raw.biomeId) == "string" then
+		data.biomeId = raw.biomeId
 	end
+	data.rebirths = numberField(raw.rebirths, 0, 0)
+	data.lastSeen = numberField(raw.lastSeen, 0, 0)
+	data.dailyStreak = numberField(raw.dailyStreak, 0, 0)
+	data.dailyLastClaimDay = numberField(raw.dailyLastClaimDay, 0, 0)
+	data.questDay = numberField(raw.questDay, 0, 0)
+	data.boostEndsAt = numberField(raw.boostEndsAt, 0, 0)
+	data.redeemedCodes = boolSet(raw.redeemedCodes)
+	data.processedPurchases = boolSet(raw.processedPurchases)
+	data.questClaimed = boolSet(raw.questClaimed)
+	data.questProgress = numberMap(raw.questProgress)
+
 	-- creatures precisa ser tabela string->número
 	local creatures: { [string]: number } = {}
 	if type(raw.creatures) == "table" then
 		for id, level in pairs(raw.creatures) do
-			if type(id) == "string" and type(level) == "number" then
+			if type(id) == "string" and type(level) == "number" and level == level then
 				creatures[id] = math.max(1, math.floor(level))
 			end
 		end
 	end
 	data.creatures = creatures
+
+	if type(raw.settings) == "table" then
+		local s = raw.settings
+		if type(s.music) == "boolean" then
+			data.settings.music = s.music
+		end
+		if type(s.sfx) == "boolean" then
+			data.settings.sfx = s.sfx
+		end
+		if type(s.reduceMotion) == "boolean" then
+			data.settings.reduceMotion = s.reduceMotion
+		end
+		if s.quality == "alta" or s.quality == "baixa" then
+			data.settings.quality = s.quality
+		end
+	end
 	return data
 end
 
@@ -90,6 +193,7 @@ function PlayerData.load(player: Player): SaveData
 end
 
 function PlayerData.save(player: Player, data: SaveData): boolean
+	data.lastSeen = os.time()
 	if not store then
 		return false
 	end
@@ -101,6 +205,10 @@ function PlayerData.save(player: Player, data: SaveData): boolean
 		warn("[MonsterHunter] Falha ao salvar dados de", player.Name, err)
 	end
 	return ok
+end
+
+function PlayerData.hasStore(): boolean
+	return store ~= nil
 end
 
 -- Autosave periódico + salvar ao sair + BindToClose.
