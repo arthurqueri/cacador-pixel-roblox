@@ -124,14 +124,45 @@ root.BackgroundColor3 = COLORS.Background
 root.BorderSizePixel = 0
 root.Parent = gui
 
+-- Fundo do bioma (P0-2): vazio ("") mantém cor sólida atual sem erro
+local biomeBg = Instance.new("ImageLabel")
+biomeBg.Size = UDim2.fromScale(1, 1)
+biomeBg.Position = UDim2.fromScale(0, 0)
+biomeBg.BackgroundTransparency = 1
+biomeBg.ScaleType = Enum.ScaleType.Crop
+biomeBg.ImageTransparency = 0.55
+biomeBg.Image = ""
+biomeBg.Visible = false
+biomeBg.ZIndex = 0
+biomeBg.Parent = root
+
+-- Helper para ícone opcional (P0-3): vazio ("") fica invisível e mantém texto atual
+local function attachIcon(parent: GuiObject, iconId: string, sizePx: number, pos: UDim2): ImageLabel?
+	if iconId == "" then
+		return nil
+	end
+	local icon = Instance.new("ImageLabel")
+	icon.Size = UDim2.fromOffset(sizePx, sizePx)
+	icon.Position = pos
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.BackgroundTransparency = 1
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.Image = iconId
+	icon.ZIndex = parent.ZIndex + 1
+	icon.Parent = parent
+	return icon
+end
+
 makeLabel(root, UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.02, 0.01), Config.GameName, 20, COLORS.Accent)
 local vipLabel = makeLabel(root, UDim2.fromScale(0.2, 0.05), UDim2.fromScale(0.78, 0.01), "", 18, COLORS.Coins)
 vipLabel.TextXAlignment = Enum.TextXAlignment.Right
 
 -- Barra superior: moedas / gemas / nível / XP
 local topBar = makeFrame(root, UDim2.fromScale(0.96, 0.07), UDim2.fromScale(0.02, 0.065), COLORS.Panel)
-local coinsLabel = makeLabel(topBar, UDim2.fromScale(0.24, 1), UDim2.fromScale(0.02, 0), "Moedas: 0", 18, COLORS.Coins)
-local gemsLabel = makeLabel(topBar, UDim2.fromScale(0.2, 1), UDim2.fromScale(0.27, 0), "Gemas: 0", 18, COLORS.Gems)
+local hasCoinIcon = attachIcon(topBar, Config.Icons.Coin, 24, UDim2.fromScale(0.015, 0.5)) ~= nil
+local coinsLabel = makeLabel(topBar, UDim2.fromScale(0.22, 1), UDim2.new(if hasCoinIcon then 0.045 else 0.02, 0, 0, 0), "Moedas: 0", 18, COLORS.Coins)
+local hasGemIcon = attachIcon(topBar, Config.Icons.Gem, 24, UDim2.fromScale(0.265, 0.5)) ~= nil
+local gemsLabel = makeLabel(topBar, UDim2.fromScale(0.18, 1), UDim2.new(if hasGemIcon then 0.295 else 0.27, 0, 0, 0), "Gemas: 0", 18, COLORS.Gems)
 local levelLabel = makeLabel(topBar, UDim2.fromScale(0.2, 1), UDim2.fromScale(0.48, 0), "Nível 1", 18)
 local xpBarBg = makeFrame(topBar, UDim2.fromScale(0.28, 0.35), UDim2.fromScale(0.69, 0.32), COLORS.PanelLight)
 local xpBar = makeFrame(xpBarBg, UDim2.fromScale(0, 1), UDim2.fromScale(0, 0), COLORS.Accent)
@@ -206,7 +237,9 @@ end)
 local upgradePanel = makeFrame(root, UDim2.fromScale(0.24, 0.34), UDim2.fromScale(0.74, 0.16), COLORS.Panel)
 makeLabel(upgradePanel, UDim2.fromScale(0.9, 0.16), UDim2.fromScale(0.06, 0.03), "UPGRADES", 16, COLORS.Accent)
 local upgradeClickBtn = makeButton(upgradePanel, UDim2.fromScale(0.88, 0.3), UDim2.fromScale(0.06, 0.22), "Dano de clique", COLORS.AccentDark)
+attachIcon(upgradeClickBtn, Config.Icons.Sword, 24, UDim2.new(0, 8, 0.5, 0))
 local upgradeCritBtn = makeButton(upgradePanel, UDim2.fromScale(0.88, 0.3), UDim2.fromScale(0.06, 0.58), "Chance de crítico", COLORS.AccentDark)
+attachIcon(upgradeCritBtn, Config.Icons.Crit, 24, UDim2.new(0, 8, 0.5, 0))
 upgradeClickBtn.Activated:Connect(function()
 	Remotes.Action:FireServer("upgradeClick")
 end)
@@ -836,6 +869,12 @@ local function render(state: any)
 
 	local creature = Config.CreatureById[state.enemyId]
 	local biome = Config.BiomeById[state.biomeId]
+	if biome and biome.backgroundId and biome.backgroundId ~= "" then
+		biomeBg.Image = biome.backgroundId
+		biomeBg.Visible = true
+	else
+		biomeBg.Visible = false
+	end
 	if creature then
 		enemyName.Text = (if state.isBoss then "BOSS: " else "") .. creature.name
 		enemyName.TextColor3 = if state.isBoss then COLORS.Boss else (RARITY_COLORS[creature.rarity] or COLORS.Text)

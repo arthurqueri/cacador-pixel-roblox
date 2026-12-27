@@ -42,36 +42,38 @@ Config.Upgrades = {
 
 -- Biomas --------------------------------------------------------------------
 -- unlockLevel = nível do caçador necessário para entrar.
+-- backgroundId = ID do decal (assets/backgrounds/<id>.png); "" = cor sólida atual.
 Config.Biomes = {
-	{ id = "floresta", name = "Floresta Esmeralda", unlockLevel = 1, hpMult = 1, rewardMult = 1, color = Color3.fromRGB(46, 125, 50) },
-	{ id = "deserto", name = "Dunas de Vidro", unlockLevel = 5, hpMult = 4, rewardMult = 4, color = Color3.fromRGB(201, 162, 39) },
-	{ id = "gelo", name = "Tundra Silenciosa", unlockLevel = 10, hpMult = 14, rewardMult = 13, color = Color3.fromRGB(120, 190, 220) },
-	{ id = "vulcao", name = "Coração de Cinzas", unlockLevel = 16, hpMult = 45, rewardMult = 42, color = Color3.fromRGB(183, 65, 14) },
-	{ id = "abismo", name = "Abismo Violeta", unlockLevel = 24, hpMult = 140, rewardMult = 130, color = Color3.fromRGB(106, 27, 154) },
+	{ id = "floresta", name = "Floresta Esmeralda", unlockLevel = 1, hpMult = 1, rewardMult = 1, color = Color3.fromRGB(46, 125, 50), backgroundId = "" }, -- floresta.png
+	{ id = "deserto", name = "Dunas de Vidro", unlockLevel = 5, hpMult = 4, rewardMult = 4, color = Color3.fromRGB(201, 162, 39), backgroundId = "" }, -- deserto.png
+	{ id = "gelo", name = "Tundra Silenciosa", unlockLevel = 10, hpMult = 14, rewardMult = 13, color = Color3.fromRGB(120, 190, 220), backgroundId = "" }, -- gelo.png
+	{ id = "vulcao", name = "Coração de Cinzas", unlockLevel = 16, hpMult = 45, rewardMult = 42, color = Color3.fromRGB(183, 65, 14), backgroundId = "" }, -- vulcao.png
+	{ id = "abismo", name = "Abismo Violeta", unlockLevel = 24, hpMult = 140, rewardMult = 130, color = Color3.fromRGB(106, 27, 154), backgroundId = "" }, -- abismo.png
 }
 
 -- Criaturas -----------------------------------------------------------------
 -- rarity: comum | raro | epico | lendario (afeta peso de aparição e captura)
 -- captureChance: chance base ao derrotar (0 a 1). Boss tem chance dobrada.
 -- dpsBase: dano por segundo que a criatura capturada causa no nível 1.
+-- spriteId: decal de assets/sprites/<arquivo>.png; "" = placeholder colorido.
 Config.Creatures = {
 	-- Floresta Esmeralda
-	{ id = "folhito", name = "Folhito", biome = "floresta", rarity = "comum", hpBase = 12, rewardCoins = 6, rewardXp = 4, dpsBase = 1, captureChance = 0.35, color = Color3.fromRGB(102, 187, 106), spriteId = "" },
-	{ id = "cogumeloide", name = "Cogumeloide", biome = "floresta", rarity = "comum", hpBase = 20, rewardCoins = 9, rewardXp = 6, dpsBase = 2, captureChance = 0.30, color = Color3.fromRGB(239, 83, 80), spriteId = "" },
-	{ id = "raizancestral", name = "Raiz Ancestral", biome = "floresta", rarity = "raro", hpBase = 55, rewardCoins = 28, rewardXp = 16, dpsBase = 6, captureChance = 0.18, color = Color3.fromRGB(62, 39, 35), spriteId = "" },
+	{ id = "folhito", name = "Folhito", biome = "floresta", rarity = "comum", hpBase = 12, rewardCoins = 6, rewardXp = 4, dpsBase = 1, captureChance = 0.35, color = Color3.fromRGB(102, 187, 106), spriteId = "" }, -- folhito.png
+	{ id = "cogumeloide", name = "Cogumeloide", biome = "floresta", rarity = "comum", hpBase = 20, rewardCoins = 9, rewardXp = 6, dpsBase = 2, captureChance = 0.30, color = Color3.fromRGB(239, 83, 80), spriteId = "" }, -- cogumeloide.png
+	{ id = "raizancestral", name = "Raiz Ancestral", biome = "floresta", rarity = "raro", hpBase = 55, rewardCoins = 28, rewardXp = 16, dpsBase = 6, captureChance = 0.18, color = Color3.fromRGB(62, 39, 35), spriteId = "" }, -- raiz-ancestral.png
 	-- Dunas de Vidro
-	{ id = "escorpiolume", name = "Escorpiolume", biome = "deserto", rarity = "comum", hpBase = 30, rewardCoins = 16, rewardXp = 9, dpsBase = 4, captureChance = 0.32, color = Color3.fromRGB(255, 213, 79), spriteId = "" },
-	{ id = "miragex", name = "Miragex", biome = "deserto", rarity = "raro", hpBase = 80, rewardCoins = 45, rewardXp = 24, dpsBase = 11, captureChance = 0.16, color = Color3.fromRGB(255, 171, 64), spriteId = "" },
+	{ id = "escorpiolume", name = "Escorpiolume", biome = "deserto", rarity = "comum", hpBase = 30, rewardCoins = 16, rewardXp = 9, dpsBase = 4, captureChance = 0.32, color = Color3.fromRGB(255, 213, 79), spriteId = "" }, -- escorpiolume.png
+	{ id = "miragex", name = "Miragex", biome = "deserto", rarity = "raro", hpBase = 80, rewardCoins = 45, rewardXp = 24, dpsBase = 11, captureChance = 0.16, color = Color3.fromRGB(255, 171, 64), spriteId = "" }, -- miragex.png
 	-- Tundra Silenciosa
-	{ id = "flocovivo", name = "Floco Vivo", biome = "gelo", rarity = "comum", hpBase = 45, rewardCoins = 26, rewardXp = 14, dpsBase = 8, captureChance = 0.30, color = Color3.fromRGB(179, 229, 252), spriteId = "" },
-	{ id = "lobogeleira", name = "Lobo Geleira", biome = "gelo", rarity = "raro", hpBase = 130, rewardCoins = 75, rewardXp = 40, dpsBase = 20, captureChance = 0.15, color = Color3.fromRGB(84, 140, 190), spriteId = "" },
-	{ id = "aurorix", name = "Aurorix", biome = "gelo", rarity = "epico", hpBase = 320, rewardCoins = 200, rewardXp = 95, dpsBase = 48, captureChance = 0.08, color = Color3.fromRGB(0, 230, 180), spriteId = "" },
+	{ id = "flocovivo", name = "Floco Vivo", biome = "gelo", rarity = "comum", hpBase = 45, rewardCoins = 26, rewardXp = 14, dpsBase = 8, captureChance = 0.30, color = Color3.fromRGB(179, 229, 252), spriteId = "" }, -- floco-vivo.png
+	{ id = "lobogeleira", name = "Lobo Geleira", biome = "gelo", rarity = "raro", hpBase = 130, rewardCoins = 75, rewardXp = 40, dpsBase = 20, captureChance = 0.15, color = Color3.fromRGB(84, 140, 190), spriteId = "" }, -- lobo-geleira.png
+	{ id = "aurorix", name = "Aurorix", biome = "gelo", rarity = "epico", hpBase = 320, rewardCoins = 200, rewardXp = 95, dpsBase = 48, captureChance = 0.08, color = Color3.fromRGB(0, 230, 180), spriteId = "" }, -- aurorix.png
 	-- Coração de Cinzas
-	{ id = "brasinha", name = "Brasinha", biome = "vulcao", rarity = "comum", hpBase = 70, rewardCoins = 42, rewardXp = 22, dpsBase = 15, captureChance = 0.28, color = Color3.fromRGB(255, 112, 67), spriteId = "" },
-	{ id = "magmatouro", name = "Magmatouro", biome = "vulcao", rarity = "epico", hpBase = 520, rewardCoins = 340, rewardXp = 150, dpsBase = 85, captureChance = 0.07, color = Color3.fromRGB(191, 54, 12), spriteId = "" },
+	{ id = "brasinha", name = "Brasinha", biome = "vulcao", rarity = "comum", hpBase = 70, rewardCoins = 42, rewardXp = 22, dpsBase = 15, captureChance = 0.28, color = Color3.fromRGB(255, 112, 67), spriteId = "" }, -- brasinha.png
+	{ id = "magmatouro", name = "Magmatouro", biome = "vulcao", rarity = "epico", hpBase = 520, rewardCoins = 340, rewardXp = 150, dpsBase = 85, captureChance = 0.07, color = Color3.fromRGB(191, 54, 12), spriteId = "" }, -- magmatouro.png
 	-- Abismo Violeta
-	{ id = "sombriolho", name = "Sombriolho", biome = "abismo", rarity = "raro", hpBase = 240, rewardCoins = 150, rewardXp = 80, dpsBase = 42, captureChance = 0.13, color = Color3.fromRGB(149, 117, 205), spriteId = "" },
-	{ id = "vazioeterno", name = "Vazio Eterno", biome = "abismo", rarity = "lendario", hpBase = 1500, rewardCoins = 1200, rewardXp = 500, dpsBase = 260, captureChance = 0.03, color = Color3.fromRGB(49, 27, 146), spriteId = "" },
+	{ id = "sombriolho", name = "Sombriolho", biome = "abismo", rarity = "raro", hpBase = 240, rewardCoins = 150, rewardXp = 80, dpsBase = 42, captureChance = 0.13, color = Color3.fromRGB(149, 117, 205), spriteId = "" }, -- sombriolho.png
+	{ id = "vazioeterno", name = "Vazio Eterno", biome = "abismo", rarity = "lendario", hpBase = 1500, rewardCoins = 1200, rewardXp = 500, dpsBase = 260, captureChance = 0.03, color = Color3.fromRGB(49, 27, 146), spriteId = "" }, -- vazio-eterno.png
 }
 
 -- Peso de aparição por raridade (maior = aparece mais)
@@ -126,6 +128,19 @@ Config.Products = {
 	{ id = "gemas250", name = "250 Gemas", desc = "Melhor valor", priceRobux = 199, productId = 0, kind = "gems", gems = 250 },
 	{ id = "gemas750", name = "750 Gemas", desc = "Pacote do caçador lendário", priceRobux = 499, productId = 0, kind = "gems", gems = 750 },
 	{ id = "boostdano", name = "2x Dano (15 min)", desc = "Dobra todo o dano por 15 minutos", priceRobux = 49, productId = 0, kind = "boost", boostSeconds = 15 * 60 },
+}
+
+-- Ícones de UI (assets/icons/*.png): cole "rbxassetid://..." depois do upload;
+-- vazio ("") = fallback em texto puro (sem erro).
+Config.Icons = {
+	Coin = "", -- moeda.png
+	Gem = "", -- gema.png
+	Sword = "", -- espadas.png
+	Crit = "", -- critico.png
+	Rebirth = "", -- rebirth.png
+	Upgrade = "", -- upgrade.png
+	CaptureOrb = "", -- orbe-captura.png
+	Treasure = "", -- bau-tesouro.png
 }
 
 -- Sons (placeholder): cole IDs de áudio para ativar; "" = silencioso --------
