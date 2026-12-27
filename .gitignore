@@ -1,0 +1,34 @@
+# Roblox Studio
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Rojo
+*.sourcemap.json
+sourcemap.json
+
+# Ferramentas Luau (se usar)
+aftman.toml.bak
+foreman.toml.bak
+.tool-versions.bak
+Packages/
+ServerPackages/
+node_modules/
+
+# Sistema operacional / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# Assets-fonte grandes ficam fora do git por padrão?
+# NÃO: sprites/backgrounds/icons em assets/ SÃO versionados (fonte dos decals).
+# Só ignore exportações temporárias:
+assets/**/*.tmp.png
+assets/**/_wip/
