@@ -3,10 +3,10 @@
 Fonte da verdade é a Config — esta tabela é foto dela. Mudou número lá,
 atualize aqui. Fórmulas:
 
-- HP do inimigo = `hpBase × biome.hpMult × 1.18^(fase-1)` (boss: ×8)
+- HP do inimigo = `hpBase × biome.hpMult × 1.18^(fase-1)` (boss: ×6)
 - Recompensa = `rewardCoins/Xp × biome.rewardMult × 1.15^(fase-1)` (boss: ×6)
 - Custo de upgrade = `BaseCost × Growth^nívelAtual`
-- XP p/ próximo nível = `floor(50 × nível^1.4)`
+- XP p/ próximo nível = `floor(75 × nível^1.65)`
 - DPS da criatura = `dpsBase × (1 + 0.35×(nível-1))`, tudo × multiplicador
   de rebirth `1 + 0.5×rebirths` (clique e DPS)
 
@@ -18,7 +18,7 @@ atualize aqui. Fórmulas:
 | Crítico | 10% base, x5 | +1%/nível, máx. nível 40 (teto efetivo 50%; cap duro 90% no servidor) |
 | Cooldown de clique | 0,12s | anti-exploit (≈8,3 cliques/s máx.) |
 | Tick de DPS | 1s | snapshot reenviado a cada tick |
-| Boss | a cada 10 fases, HP x8, recompensa x6, 30s | fugiu = volta 1 fase |
+| Boss | a cada 10 fases, HP x6, recompensa x6, 30s | fugiu = volta 1 fase |
 | Crescimento/fase | HP +18%, recompensa +15% | HP cresce mais rápido: parede natural |
 | Rebirth | nível 15, +50%/rebirth | mantém criaturas; reseta moedas/nível/fase/upgrades |
 | Captura repetida | +3 gemas | |
@@ -101,3 +101,18 @@ coleção + evolução + rebirth, não de farmar fase alta infinitamente.
 4. Captura frustrante = suba `captureChance` dos comuns; coleção completa
    rápida demais = baixe épico/lendário.
 5. Registre a mudança aqui (data, parâmetro, antes→depois, motivo).
+
+## Simulação dos primeiros 30 minutos (2026-12-27)
+
+Simulação em Python (`4 cliques/s`, comprando sempre o upgrade/evolução de
+melhor dano/custo, trocando para o maior bioma liberado):
+
+| Cenário | Nível 5 (Deserto) | Nível 10 (Tundra) | Nível 15 (Rebirth) | Em 30 min |
+|---|---|---|---|---|
+| **Antes** (`XP 50×lvl^1.4`, `Boss x8`) | ~1,8 min | ~15,3 min | ~20,6 min | Nível 24 (Abismo — fim de jogo!) |
+| **Depois** (`XP 75×lvl^1.65`, `Boss x6`) | ~3,2 min | ~19,4 min | ~32,5 min | Nível 14 (Tundra f9, DPS ~208, click Nv.13) |
+
+### Histórico de ajustes
+- **2026-12-27** — `BossHpMultiplier`: `8 → 6` (reduz o travamento em boss de fase 10).
+- **2026-12-27** — `xpForNextLevel`: `50×lvl^1.4 → 75×lvl^1.65` (evita alcançar o Abismo em 30 min e aproxima o 1º Rebirth de ~32,5 min em sessão ativa).
+

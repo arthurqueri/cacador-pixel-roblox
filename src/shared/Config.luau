@@ -17,7 +17,7 @@ Config.Balance = {
 	ClickCooldown = 0.12, -- segundos mínimos entre cliques aceitos (anti-exploit)
 	DpsTickSeconds = 1,
 	BossEveryPhases = 10,
-	BossHpMultiplier = 8,
+	BossHpMultiplier = 6,
 	BossRewardMultiplier = 6,
 	BossTimeLimit = 30, -- segundos
 	PhaseHpGrowth = 1.18, -- HP do inimigo cresce 18% por fase
@@ -210,7 +210,7 @@ function Config.creaturesOfBiome(biomeId: string)
 end
 
 function Config.xpForNextLevel(level: number): number
-	return math.floor(50 * (level ^ 1.4))
+	return math.floor(75 * (level ^ 1.65))
 end
 
 function Config.upgradeCost(kind: string, currentLevel: number): number
