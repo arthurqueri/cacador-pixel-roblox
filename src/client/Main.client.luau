@@ -220,6 +220,16 @@ local function makeSound(id: string, looped: boolean): Sound?
 end
 local musicSound = makeSound(Config.Sounds.MusicId, true)
 local clickSound = makeSound(Config.Sounds.ClickId, false)
+local critSound = makeSound(Config.Sounds.CritId, false)
+local captureSound = makeSound(Config.Sounds.CaptureId, false)
+local levelUpSound = makeSound(Config.Sounds.LevelUpId, false)
+local bossSound = makeSound(Config.Sounds.BossId, false)
+
+local function playSfx(sound: Sound?)
+	if sound and currentSettings.sfx then
+		sound:Play()
+	end
+end
 
 local attackButton = Instance.new("TextButton")
 attackButton.Size = UDim2.fromScale(1, 0.82)
@@ -228,9 +238,7 @@ attackButton.BackgroundTransparency = 1
 attackButton.Text = ""
 attackButton.Parent = enemyCard
 attackButton.Activated:Connect(function()
-	if clickSound and currentSettings.sfx then
-		clickSound:Play()
-	end
+	playSfx(clickSound)
 	Remotes.Attack:FireServer()
 end)
 
@@ -929,6 +937,9 @@ end
 local lastEventSeq = -1
 local lastDamageSeq = -1
 local lastEggSeq = 0
+local lastLevel = -1
+local lastOwnedCount = -1
+local lastIsBoss = false
 local lastMessage = ""
 local lastListSignature = ""
 
@@ -1029,6 +1040,19 @@ local function render(state: any)
 		offlinePanel.Visible = true
 	end
 
+	if lastLevel ~= -1 and state.level > lastLevel then
+		playSfx(levelUpSound)
+	end
+	lastLevel = state.level
+	if lastOwnedCount ~= -1 and ownedCount > lastOwnedCount then
+		playSfx(captureSound)
+	end
+	lastOwnedCount = ownedCount
+	if state.isBoss and not lastIsBoss then
+		playSfx(bossSound)
+	end
+	lastIsBoss = state.isBoss
+
 	if state.message ~= lastMessage then
 		lastMessage = state.message
 		messageLabel.Text = state.message
@@ -1036,12 +1060,18 @@ local function render(state: any)
 	if state.damageSeq ~= nil then
 		if state.damageSeq ~= lastDamageSeq then
 			if lastDamageSeq ~= -1 and state.lastDamage > 0 then
+				if state.lastCrit then
+					playSfx(critSound)
+				end
 				showFloatingDamage(state.lastDamage, state.lastCrit)
 			end
 			lastDamageSeq = state.damageSeq
 		end
 	elseif state.eventSeq ~= lastEventSeq then
 		if lastEventSeq ~= -1 and state.lastDamage > 0 then
+			if state.lastCrit then
+				playSfx(critSound)
+			end
 			showFloatingDamage(state.lastDamage, state.lastCrit)
 		end
 	end

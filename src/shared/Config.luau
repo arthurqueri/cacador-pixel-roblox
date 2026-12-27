@@ -185,6 +185,7 @@ Config.Sounds = {
 	CritId = "",
 	CaptureId = "",
 	LevelUpId = "",
+	BossId = "",
 }
 
 -- Índices rápidos ------------------------------------------------------------
