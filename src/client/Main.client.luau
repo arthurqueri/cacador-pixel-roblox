@@ -89,6 +89,13 @@ local function makeLabel(parent: Instance, size: UDim2, position: UDim2, text: s
 	return label
 end
 
+local function ensureMinTouchTarget(guiObject: GuiObject, minWidth: number?, minHeight: number?)
+	local constraint = Instance.new("UISizeConstraint")
+	constraint.MinSize = Vector2.new(minWidth or 44, minHeight or 44)
+	constraint.Parent = guiObject
+	return constraint
+end
+
 local function makeButton(parent: Instance, size: UDim2, position: UDim2, text: string, color: Color3?): TextButton
 	local button = Instance.new("TextButton")
 	button.Size = size
@@ -220,6 +227,8 @@ local rankingKind: string = "phase"
 local offlineAckedCoins = 0
 local lastState: any = nil
 
+local rebuildRanking: (any) -> () -- definido abaixo
+
 local function setOpenTab(name: string?)
 	openTab = name
 	for tabName, tabPanel in pairs(panels) do
@@ -227,6 +236,9 @@ local function setOpenTab(name: string?)
 	end
 	if name == "Ranking" then
 		rankingKind = "phase"
+		if lastState and rebuildRanking then
+			rebuildRanking(lastState)
+		end
 		Remotes.Action:FireServer("requestLeaderboard", "phase")
 	end
 end
@@ -246,6 +258,7 @@ local function makeModal(name: string, title: string): Frame
 	titleLabel.ZIndex = 7
 	local closeBtn = makeButton(header, UDim2.fromScale(0.08, 0.8), UDim2.fromScale(0.9, 0.1), "X", COLORS.Danger)
 	closeBtn.ZIndex = 7
+	ensureMinTouchTarget(closeBtn, 44, 44)
 	closeBtn.Activated:Connect(function()
 		setOpenTab(nil)
 	end)
@@ -298,29 +311,45 @@ end
 
 -- Abas inferiores (Criaturas / Biomas / Rebirth)
 local tabBar = makeFrame(root, UDim2.fromScale(0.96, 0.08), UDim2.fromScale(0.02, 0.9), COLORS.Panel)
+ensureMinTouchTarget(tabBar, 0, 52)
 local tabNames = { "Criaturas", "Biomas", "Rebirth" }
 for i, name in ipairs(tabNames) do
 	local button = makeButton(tabBar, UDim2.fromScale(0.3, 0.8), UDim2.fromScale(0.02 + (i - 1) * 0.33, 0.1), name)
+	ensureMinTouchTarget(button, 44, 44)
 	button.Activated:Connect(function()
 		toggleTab(name)
 	end)
 end
 
 -- Botões laterais (Loja / Diária / Códigos / Quests / Dex / Ranking / Config)
+local sideScroll = Instance.new("ScrollingFrame")
+sideScroll.Size = UDim2.fromScale(0.2, 0.36)
+sideScroll.Position = UDim2.fromScale(0.02, 0.52)
+sideScroll.BackgroundTransparency = 1
+sideScroll.BorderSizePixel = 0
+sideScroll.ScrollBarThickness = 4
+sideScroll.CanvasSize = UDim2.fromScale(0, 0)
+sideScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+sideScroll.ClipsDescendants = true
+sideScroll.Parent = root
+
+local sideGrid = Instance.new("UIGridLayout")
+sideGrid.CellSize = UDim2.new(0.47, 0, 0, 46)
+sideGrid.CellPadding = UDim2.new(0.06, 0, 0, 6)
+sideGrid.SortOrder = Enum.SortOrder.LayoutOrder
+sideGrid.Parent = sideScroll
+
 local sideNames = { "Loja", "Diária", "Códigos", "Quests", "Dex", "Ranking", "Config" }
 local sideBadges: { [string]: TextLabel } = {}
 for i, name in ipairs(sideNames) do
-	local col = (i - 1) % 2
-	local rowIndex = math.floor((i - 1) / 2)
-	local button = makeButton(root,
-		UDim2.fromScale(0.095, 0.075),
-		UDim2.fromScale(0.02 + col * 0.105, 0.52 + rowIndex * 0.085),
-		name, COLORS.PanelLight)
+	local button = makeButton(sideScroll, UDim2.fromOffset(0, 46), UDim2.fromScale(0, 0), name, COLORS.PanelLight)
+	button.LayoutOrder = i
 	button.TextSize = 14
+	ensureMinTouchTarget(button, 44, 44)
 	button.Activated:Connect(function()
 		toggleTab(name)
 	end)
-	local badge = makeLabel(button, UDim2.fromOffset(22, 22), UDim2.new(1, -11, 0, -11), "!", 14)
+	local badge = makeLabel(button, UDim2.fromOffset(22, 22), UDim2.new(1, -24, 0, 2), "!", 14)
 	badge.BackgroundColor3 = COLORS.Badge
 	badge.BackgroundTransparency = 0
 	badge.TextXAlignment = Enum.TextXAlignment.Center
@@ -444,6 +473,9 @@ for i, entry in ipairs({ { kind = "phase", label = "Fase máxima" }, { kind = "r
 	local kind = entry.kind
 	button.Activated:Connect(function()
 		rankingKind = kind
+		if lastState and rebuildRanking then
+			rebuildRanking(lastState)
+		end
 		Remotes.Action:FireServer("requestLeaderboard", kind)
 	end)
 end
@@ -512,7 +544,7 @@ local function rebuildCreatures(state: any)
 			local row = makeRow(creatureList, 56)
 			rowLabel(row, UDim2.fromScale(0.55, 0.55), UDim2.fromScale(0.03, 0.05),
 				creature.name .. "  Nv." .. level, 17, RARITY_COLORS[creature.rarity])
-			local dps = Config.creatureDps(creature.id, level) * state.rebirthMult
+			local dps = Config.creatureDps(creature.id, level) * (state.damageMult or state.rebirthMult)
 			rowLabel(row, UDim2.fromScale(0.55, 0.4), UDim2.fromScale(0.03, 0.55),
 				"DPS " .. formatNumber(dps) .. "  •  " .. (Config.BiomeById[creature.biome].name), 13, COLORS.Muted)
 			local cost = Config.upgradeCost("Evolve", level - 1)
@@ -540,9 +572,14 @@ local function rebuildBiomes(state: any)
 		local text = if current then "ATUAL" elseif unlocked then "Viajar" else "Nível " .. biome.unlockLevel
 		local button = rowButton(row, UDim2.fromScale(0.3, 0.7), UDim2.fromScale(0.67, 0.15), text,
 			if current then COLORS.Panel else COLORS.AccentDark)
-		button.Activated:Connect(function()
-			Remotes.Action:FireServer("setBiome", biome.id)
-		end)
+		if current then
+			button.Active = false
+			button.AutoButtonColor = false
+		else
+			button.Activated:Connect(function()
+				Remotes.Action:FireServer("setBiome", biome.id)
+			end)
+		end
 	end
 end
 
@@ -640,7 +677,7 @@ local function rebuildQuests(state: any)
 		progressLabel.TextXAlignment = Enum.TextXAlignment.Center
 		progressLabel.ZIndex = 9
 		local done = progress >= quest.target
-		local text = if quest.claimed then "RESGATADO" elseif done then "+" .. quest.rewardGems .. " gemas" else "+" .. quest.rewardGems .. " gemas"
+		local text = if quest.claimed then "RESGATADO" elseif done then "RESGATAR (+" .. quest.rewardGems .. ")" else "+" .. quest.rewardGems .. " gemas"
 		local button = rowButton(row, UDim2.fromScale(0.32, 0.7), UDim2.fromScale(0.65, 0.15), text,
 			if quest.claimed then COLORS.Panel elseif done then COLORS.AccentDark else COLORS.PanelLight)
 		if done and not quest.claimed then
@@ -698,7 +735,7 @@ local function rebuildDex(state: any)
 	dexInfo.Text = "Capturadas: " .. owned .. "/" .. #Config.Creatures
 end
 
-local function rebuildRanking(state: any)
+rebuildRanking = function(state: any)
 	clearRows(rankingList)
 	local board = state.leaderboard
 	if not board or board.kind ~= rankingKind then
@@ -759,6 +796,7 @@ end
 
 -- Renderização do estado --------------------------------------------------------
 local lastEventSeq = -1
+local lastDamageSeq = -1
 local lastMessage = ""
 local lastListSignature = ""
 
@@ -850,17 +888,24 @@ local function render(state: any)
 		lastMessage = state.message
 		messageLabel.Text = state.message
 	end
-	if state.eventSeq ~= lastEventSeq then
+	if state.damageSeq ~= nil then
+		if state.damageSeq ~= lastDamageSeq then
+			if lastDamageSeq ~= -1 and state.lastDamage > 0 then
+				showFloatingDamage(state.lastDamage, state.lastCrit)
+			end
+			lastDamageSeq = state.damageSeq
+		end
+	elseif state.eventSeq ~= lastEventSeq then
 		if lastEventSeq ~= -1 and state.lastDamage > 0 then
 			showFloatingDamage(state.lastDamage, state.lastCrit)
 		end
-		lastEventSeq = state.eventSeq
 	end
+	lastEventSeq = state.eventSeq
 
 	-- Só reconstrói as listas quando algo relevante muda (não a cada tick,
 	-- para não cancelar cliques nos botões dos modais).
 	local signatureParts = {
-		tostring(state.level), state.biomeId, tostring(state.rebirthMult),
+		tostring(state.level), state.biomeId, tostring(state.rebirthMult), tostring(state.damageMult),
 		tostring(state.daily.canClaim), tostring(state.daily.streak), tostring(state.daily.nextIndex),
 		shopTab, rankingKind,
 		tostring(state.settings.music), tostring(state.settings.sfx),

@@ -37,6 +37,7 @@ type Session = {
 	lastClickAt: number,
 	lastCodeAt: number,
 	eventSeq: number,
+	damageSeq: number,
 	lastDamage: number,
 	lastCrit: boolean,
 	message: string,
@@ -44,7 +45,7 @@ type Session = {
 	offlineCoins: number,
 	offlineSeconds: number,
 	leaderboard: any, -- { kind, entries = {{name, value}}, error? } ou nil
-	lastLeaderboardAt: number,
+	lastLeaderboardAt: { [string]: number },
 	lastLeaderboardWriteAt: number,
 }
 
@@ -226,6 +227,7 @@ local function snapshot(session: Session)
 		biomeId = data.biomeId,
 		rebirths = data.rebirths,
 		rebirthMult = rebirthMult(data),
+		damageMult = damageMult(session),
 		clickDamage = clickDamage(session),
 		clickLevel = data.clickLevel,
 		clickCost = Config.upgradeCost("ClickDamage", data.clickLevel),
@@ -241,6 +243,7 @@ local function snapshot(session: Session)
 		isBoss = session.isBoss,
 		bossSecondsLeft = if session.isBoss then math.max(0, session.bossEndsAt - os.clock()) else 0,
 		eventSeq = session.eventSeq,
+		damageSeq = session.damageSeq,
 		lastDamage = session.lastDamage,
 		lastCrit = session.lastCrit,
 		message = session.message,
@@ -347,6 +350,18 @@ local function fetchLeaderboard(player: Player, session: Session, kind: string)
 end
 
 -- Gamepasses -------------------------------------------------------------------
+local function updateVipTag(player: Player, session: Session)
+	-- Tag VIP simples: atributo + leaderstats (visível na lista de jogadores)
+	player:SetAttribute("IsVIP", session.passes.vip == true)
+	local leaderstats = player:FindFirstChild("leaderstats")
+	if leaderstats then
+		local tag = leaderstats:FindFirstChild("Tag")
+		if tag and tag:IsA("StringValue") then
+			tag.Value = if session.passes.vip then "VIP" else ""
+		end
+	end
+end
+
 local function refreshPasses(player: Player, session: Session)
 	for _, pass in ipairs(Config.Gamepasses) do
 		if pass.gamePassId ~= 0 then
@@ -358,15 +373,7 @@ local function refreshPasses(player: Player, session: Session)
 			session.passes[pass.id] = false
 		end
 	end
-	-- Tag VIP simples: atributo + leaderstats (visível na lista de jogadores)
-	player:SetAttribute("IsVIP", session.passes.vip == true)
-	local leaderstats = player:FindFirstChild("leaderstats")
-	if leaderstats then
-		local tag = leaderstats:FindFirstChild("Tag")
-		if tag and tag:IsA("StringValue") then
-			tag.Value = if session.passes.vip then "VIP" else ""
-		end
-	end
+	updateVipTag(player, session)
 end
 
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, gamePassId: number, purchased: boolean)
@@ -380,7 +387,9 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 			setMessage(session, pass.name .. " ativado! Obrigado pelo apoio.")
 		end
 	end
-	refreshPasses(player, session)
+	-- Não reconsulta UserOwnsGamePassAsync aqui: o cache do Roblox pode
+	-- devolver false logo após a compra e sobrescrever o pass ativo.
+	updateVipTag(player, session)
 	pushState(player)
 end)
 
@@ -479,6 +488,7 @@ local function applyDamage(player: Player, session: Session, amount: number, isC
 	session.enemyHp -= amount
 	session.lastDamage = math.floor(amount)
 	session.lastCrit = isCrit
+	session.damageSeq += 1
 	session.eventSeq += 1
 	if session.enemyHp <= 0 then
 		onEnemyDefeated(player, session)
@@ -562,7 +572,9 @@ Remotes.Action.OnServerEvent:Connect(function(player: Player, action: any, arg: 
 	elseif action == "setBiome" and type(arg) == "string" then
 		local biome = Config.BiomeById[arg]
 		if biome then
-			if data.level >= biome.unlockLevel then
+			if biome.id == data.biomeId then
+				-- Já está neste bioma: não reseta a fase
+			elseif data.level >= biome.unlockLevel then
 				data.biomeId = biome.id
 				data.phase = 1
 				spawnEnemy(session)
@@ -655,10 +667,15 @@ Remotes.Action.OnServerEvent:Connect(function(player: Player, action: any, arg: 
 		end
 		pushState(player)
 	elseif action == "requestLeaderboard" and type(arg) == "string" then
+		local kind = if arg == "rebirths" then "rebirths" else "phase"
 		local now = os.clock()
-		if now - session.lastLeaderboardAt >= 5 then
-			session.lastLeaderboardAt = now
-			fetchLeaderboard(player, session, if arg == "rebirths" then "rebirths" else "phase")
+		local last = session.lastLeaderboardAt[kind] or 0
+		if now - last >= 5 then
+			session.lastLeaderboardAt[kind] = now
+			fetchLeaderboard(player, session, kind)
+		elseif session.leaderboard and session.leaderboard.kind ~= kind then
+			-- Fora do cooldown por aba, mas garante feedback se já estiver em cache
+			pushState(player)
 		end
 	elseif action == "setSetting" and type(arg) == "table" then
 		local key = arg.key
@@ -721,6 +738,7 @@ local function onPlayerAdded(player: Player)
 		lastClickAt = 0,
 		lastCodeAt = 0,
 		eventSeq = 0,
+		damageSeq = 0,
 		lastDamage = 0,
 		lastCrit = false,
 		message = "Clique na criatura para atacar!",
@@ -728,7 +746,7 @@ local function onPlayerAdded(player: Player)
 		offlineCoins = 0,
 		offlineSeconds = 0,
 		leaderboard = nil,
-		lastLeaderboardAt = 0,
+		lastLeaderboardAt = {},
 		lastLeaderboardWriteAt = 0,
 	}
 	sessions[player] = session
@@ -756,7 +774,7 @@ local function onPlayerAdded(player: Player)
 			if coins > 0 then
 				data.coins += coins
 				session.offlineCoins = coins
-				session.offlineSeconds = away
+				session.offlineSeconds = capped
 			end
 		end
 	end
@@ -777,6 +795,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	if session then
 		writeLeaderboard(player, session)
 		PlayerData.save(player, session.data)
+		PlayerData.clearPlayer(player)
 		sessions[player] = nil
 	end
 end)

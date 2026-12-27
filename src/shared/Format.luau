@@ -10,6 +10,11 @@ function Format.number(value: number): string
 	if value ~= value then -- NaN
 		return "0"
 	end
+	if value == math.huge then
+		return "∞"
+	elseif value == -math.huge then
+		return "-∞"
+	end
 	local sign = ""
 	if value < 0 then
 		sign = "-"

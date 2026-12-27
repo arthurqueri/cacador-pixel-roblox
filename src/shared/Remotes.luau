@@ -23,21 +23,22 @@ Remotes.FolderName = "MonsterHunterRemotes"
 Remotes.Names = { "Attack", "Action", "StateUpdate" }
 
 function Remotes.get(): { [string]: RemoteEvent }
-	local folder: Folder
+	local folder: Folder?
 	if RunService:IsServer() then
-		folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName) :: Folder
+		folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName) :: Folder?
 		if not folder then
-			folder = Instance.new("Folder")
-			folder.Name = Remotes.FolderName
-			folder.Parent = ReplicatedStorage
+			local created = Instance.new("Folder")
+			created.Name = Remotes.FolderName
+			created.Parent = ReplicatedStorage
+			folder = created
 		end
 		local result = {}
 		for _, name in ipairs(Remotes.Names) do
-			local remote = folder:FindFirstChild(name)
+			local remote = (folder :: Folder):FindFirstChild(name)
 			if not remote then
 				remote = Instance.new("RemoteEvent")
 				remote.Name = name
-				remote.Parent = folder
+				remote.Parent = folder :: Folder
 			end
 			result[name] = remote :: RemoteEvent
 		end
@@ -46,7 +47,7 @@ function Remotes.get(): { [string]: RemoteEvent }
 		folder = ReplicatedStorage:WaitForChild(Remotes.FolderName) :: Folder
 		local result = {}
 		for _, name in ipairs(Remotes.Names) do
-			result[name] = folder:WaitForChild(name) :: RemoteEvent
+			result[name] = (folder :: Folder):WaitForChild(name) :: RemoteEvent
 		end
 		return result
 	end

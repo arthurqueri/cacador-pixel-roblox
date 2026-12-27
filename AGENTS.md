@@ -35,9 +35,9 @@ definidos só em `src/shared/Remotes.luau`):
 | `StateUpdate` | servidor → cliente | snapshot completo (ver `snapshot()` em Main.server.luau) |
 
 Snapshot atual: `coins, gems, level, xp, xpNext, phase, maxPhase, biomeId,
-rebirths, rebirthMult, clickDamage, clickLevel, clickCost, critChance,
+rebirths, rebirthMult, damageMult, clickDamage, clickLevel, clickCost, critChance,
 critLevel, critCost, dps, slots, creatures, enemyId, enemyHp, enemyMaxHp,
-isBoss, bossSecondsLeft, eventSeq, lastDamage, lastCrit, message, passes,
+isBoss, bossSecondsLeft, eventSeq, damageSeq, lastDamage, lastCrit, message, passes,
 boostSecondsLeft, offlineCoins, offlineSeconds, daily, quests, settings,
 leaderboard`.
 Loja Robux: cliente chama `MarketplaceService:PromptGamePassPurchase/

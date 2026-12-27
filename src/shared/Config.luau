@@ -163,7 +163,11 @@ function Config.xpForNextLevel(level: number): number
 end
 
 function Config.upgradeCost(kind: string, currentLevel: number): number
-	local def = Config.Upgrades[kind]
+	local upgrades = Config.Upgrades :: { [string]: { BaseCost: number, Growth: number } }
+	local def = upgrades[kind]
+	if not def then
+		return 0
+	end
 	return math.floor(def.BaseCost * (def.Growth ^ currentLevel))
 end
 

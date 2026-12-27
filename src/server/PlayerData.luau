@@ -6,11 +6,16 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 
 local PlayerData = {}
 
 local STORE_NAME = "MonsterHunterPixel_v1"
 local store: DataStore? = nil
+local loadFailed: { [Player]: boolean } = {}
 do
 	local ok, result = pcall(function()
 		return DataStoreService:GetDataStore(STORE_NAME)
@@ -134,7 +139,7 @@ local function sanitize(raw: any): SaveData
 	data.critLevel = numberField(raw.critLevel, 0, 0)
 	data.phase = numberField(raw.phase, 1, 1)
 	data.maxPhase = math.max(data.phase, numberField(raw.maxPhase, data.phase, 1))
-	if type(raw.biomeId) == "string" then
+	if type(raw.biomeId) == "string" and Config.BiomeById[raw.biomeId] then
 		data.biomeId = raw.biomeId
 	end
 	data.rebirths = numberField(raw.rebirths, 0, 0)
@@ -178,6 +183,7 @@ local function sanitize(raw: any): SaveData
 end
 
 function PlayerData.load(player: Player): SaveData
+	loadFailed[player] = nil
 	if not store then
 		return PlayerData.defaultData()
 	end
@@ -186,7 +192,8 @@ function PlayerData.load(player: Player): SaveData
 		return (store :: DataStore):GetAsync(key)
 	end)
 	if not ok then
-		warn("[MonsterHunter] Falha ao carregar dados de", player.Name, result)
+		loadFailed[player] = true
+		warn("[MonsterHunter] Falha ao carregar dados de", player.Name, result, "— save automático bloqueado nesta sessão para evitar perda.")
 		return PlayerData.defaultData()
 	end
 	return sanitize(result)
@@ -194,7 +201,7 @@ end
 
 function PlayerData.save(player: Player, data: SaveData): boolean
 	data.lastSeen = os.time()
-	if not store then
+	if not store or loadFailed[player] then
 		return false
 	end
 	local key = "player_" .. player.UserId
@@ -205,6 +212,10 @@ function PlayerData.save(player: Player, data: SaveData): boolean
 		warn("[MonsterHunter] Falha ao salvar dados de", player.Name, err)
 	end
 	return ok
+end
+
+function PlayerData.clearPlayer(player: Player)
+	loadFailed[player] = nil
 end
 
 function PlayerData.hasStore(): boolean
