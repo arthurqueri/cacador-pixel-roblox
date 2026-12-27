@@ -55,10 +55,11 @@ terceiros). Marque `[x]` ao concluir e testar no Studio.
 
 ## P2 — monetização e eventos
 
-- [ ] **P2-1 Evento temporário.** Criatura de evento por período (datas na
-  Config), aparição rara em qualquer bioma, recompensa especial.
-  *Aceite:* fora do período ela nunca aparece; datas validadas no servidor
-  (os.time), não no cliente.
+- [x] **P2-1 Evento temporário.** Criatura de evento (`Config.Event`) por
+  período (datas UTC na Config), aparição rara em qualquer bioma, recompensa
+  especial (`rewardMult`). *Aceite:* fora do período ela nunca aparece; datas
+  validadas no servidor (`os.time`), não no cliente. *(Estrutura pronta,
+  `enabled = false` por padrão até definir datas.)*
 - [x] **P2-2 Gamepass 2x moedas.** ID na Config (0 = off), posse verificada
   no servidor com cache, prompt de compra no HUD. *Aceite:* benefício só com
   posse confirmada no servidor; ID 0 esconde o botão.

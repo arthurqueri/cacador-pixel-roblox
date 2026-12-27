@@ -202,7 +202,12 @@ end
 local function spawnEnemy(session: Session)
 	local data = session.data
 	local biome = Config.BiomeById[data.biomeId] or Config.BiomeById.floresta
-	local creature = pickCreature(biome.id)
+	local creature: any
+	if Config.isEventActive(os.time()) and rng:NextNumber() < Config.Event.spawnChance then
+		creature = Config.Event.creature
+	else
+		creature = pickCreature(biome.id)
+	end
 	local isBoss = (data.phase % B.BossEveryPhases) == 0
 	local hp = creature.hpBase * biome.hpMult * (B.PhaseHpGrowth ^ (data.phase - 1))
 	if isBoss then
@@ -447,11 +452,14 @@ end
 
 local function onEnemyDefeated(player: Player, session: Session)
 	local data = session.data
-	local creature = Config.CreatureById[session.enemyId]
+	local creature = Config.getCreature(session.enemyId)
 	local biome = Config.BiomeById[data.biomeId] or Config.BiomeById.floresta
 	local rewardMult = biome.rewardMult * (B.PhaseRewardGrowth ^ (data.phase - 1))
 	if session.isBoss then
 		rewardMult *= B.BossRewardMultiplier
+	end
+	if creature and creature.biome == "evento" then
+		rewardMult *= Config.Event.rewardMult
 	end
 	local coins = math.max(1, math.floor(creature.rewardCoins * rewardMult * coinMult(session)))
 	data.coins += coins
@@ -566,7 +574,7 @@ Remotes.Action.OnServerEvent:Connect(function(player: Player, action: any, arg: 
 		pushState(player)
 	elseif action == "evolve" and type(arg) == "string" then
 		local level = data.creatures[arg]
-		local creature = Config.CreatureById[arg]
+		local creature = Config.getCreature(arg)
 		if level and creature then
 			local cost = Config.upgradeCost("Evolve", level - 1)
 			if data.coins >= cost then

@@ -619,7 +619,14 @@ end
 local function rebuildCreatures(state: any)
 	clearRows(creatureList)
 	local owned = 0
+	local listToShow = {}
 	for _, creature in ipairs(Config.Creatures) do
+		table.insert(listToShow, creature)
+	end
+	if Config.Event and Config.Event.creature then
+		table.insert(listToShow, Config.Event.creature)
+	end
+	for _, creature in ipairs(listToShow) do
 		local level = state.creatures[creature.id]
 		if level then
 			owned += 1
@@ -627,8 +634,10 @@ local function rebuildCreatures(state: any)
 			rowLabel(row, UDim2.fromScale(0.55, 0.55), UDim2.fromScale(0.03, 0.05),
 				creature.name .. "  Nv." .. level, 17, RARITY_COLORS[creature.rarity])
 			local dps = Config.creatureDps(creature.id, level) * (state.damageMult or state.rebirthMult)
+			local biomeDef = Config.BiomeById[creature.biome]
+			local originName = if biomeDef then biomeDef.name else "Evento"
 			rowLabel(row, UDim2.fromScale(0.55, 0.4), UDim2.fromScale(0.03, 0.55),
-				"DPS " .. formatNumber(dps) .. "  •  " .. (Config.BiomeById[creature.biome].name), 13, COLORS.Muted)
+				"DPS " .. formatNumber(dps) .. "  •  " .. originName, 13, COLORS.Muted)
 			local cost = Config.upgradeCost("Evolve", level - 1)
 			local evolveBtn = rowButton(row, UDim2.fromScale(0.34, 0.7), UDim2.fromScale(0.63, 0.15),
 				"Evoluir (" .. formatNumber(cost) .. ")", COLORS.AccentDark)
@@ -957,7 +966,7 @@ local function render(state: any)
 	upgradeClickBtn.Text = "Dano de clique Nv." .. state.clickLevel .. "\n" .. formatNumber(state.clickCost) .. " moedas"
 	upgradeCritBtn.Text = "Crítico Nv." .. state.critLevel .. "\n" .. formatNumber(state.critCost) .. " moedas"
 
-	local creature = Config.CreatureById[state.enemyId]
+	local creature = Config.getCreature(state.enemyId)
 	local biome = Config.BiomeById[state.biomeId]
 	if biome and biome.backgroundId and biome.backgroundId ~= "" then
 		biomeBg.Image = biome.backgroundId

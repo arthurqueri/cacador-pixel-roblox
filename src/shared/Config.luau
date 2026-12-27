@@ -90,6 +90,30 @@ Config.Eggs = {
 	{ id = "abismo", name = "Ovo do Abismo", biome = "abismo", gemCost = 40, color = Color3.fromRGB(130, 60, 200), spriteId = "" }, -- ovo-abismo.png
 }
 
+-- Evento temporário (P2-1): fora do período (os.time no servidor) nunca aparece.
+-- Para ativar, defina enabled = true e timestamps UTC (startUtc/endUtc).
+Config.Event = {
+	enabled = false,
+	name = "Festival Celeste",
+	startUtc = 0,
+	endUtc = 0,
+	spawnChance = 0.05, -- 5% de chance em qualquer bioma enquanto ativo
+	rewardMult = 2,
+	creature = {
+		id = "baleiaceleste",
+		name = "Baleia Celeste",
+		biome = "evento",
+		rarity = "lendario",
+		hpBase = 200,
+		rewardCoins = 180,
+		rewardXp = 90,
+		dpsBase = 55,
+		captureChance = 0.12,
+		color = Color3.fromRGB(99, 102, 241),
+		spriteId = "", -- baleia-celeste.png
+	},
+}
+
 -- Recompensa diária (calendário de 7 dias; dia 7 = recompensa grande) --------
 Config.DailyRewards = {
 	{ coins = 100, gems = 0 },
@@ -197,8 +221,27 @@ function Config.upgradeCost(kind: string, currentLevel: number): number
 	return math.floor(def.BaseCost * (def.Growth ^ currentLevel))
 end
 
+function Config.getCreature(creatureId: string)
+	local base = Config.CreatureById[creatureId]
+	if base then
+		return base
+	end
+	if Config.Event and Config.Event.creature and Config.Event.creature.id == creatureId then
+		return Config.Event.creature
+	end
+	return nil
+end
+
+function Config.isEventActive(nowUtc: number): boolean
+	local ev = Config.Event
+	if not ev or not ev.enabled then
+		return false
+	end
+	return nowUtc >= ev.startUtc and nowUtc < ev.endUtc
+end
+
 function Config.creatureDps(creatureId: string, level: number): number
-	local def = Config.CreatureById[creatureId]
+	local def = Config.getCreature(creatureId)
 	if not def then
 		return 0
 	end
