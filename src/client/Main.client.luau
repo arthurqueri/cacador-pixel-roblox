@@ -40,6 +40,7 @@ local MODAL_COLORS = {
 	Biomas = Color3.fromRGB(13, 148, 136),
 	Rebirth = Color3.fromRGB(147, 51, 234),
 	Loja = Color3.fromRGB(219, 39, 119),
+	Ovos = Color3.fromRGB(168, 85, 247),
 	Diária = Color3.fromRGB(101, 163, 13),
 	Códigos = Color3.fromRGB(2, 132, 199),
 	Quests = Color3.fromRGB(217, 119, 6),
@@ -372,7 +373,7 @@ sideGrid.CellPadding = UDim2.new(0.06, 0, 0, 6)
 sideGrid.SortOrder = Enum.SortOrder.LayoutOrder
 sideGrid.Parent = sideScroll
 
-local sideNames = { "Loja", "Diária", "Códigos", "Quests", "Dex", "Ranking", "Config" }
+local sideNames = { "Loja", "Ovos", "Diária", "Códigos", "Quests", "Dex", "Ranking", "Config" }
 local sideBadges: { [string]: TextLabel } = {}
 for i, name in ipairs(sideNames) do
 	local button = makeButton(sideScroll, UDim2.fromOffset(0, 46), UDim2.fromScale(0, 0), name, COLORS.PanelLight)
@@ -425,6 +426,14 @@ for i, name in ipairs({ "Passes", "Gemas", "Boosts" }) do
 		end
 	end)
 end
+
+-- Ovos / Gacha com gemas (P1-5)
+local ovosPanel = makeModal("Ovos", "OVOS (GACHA)")
+local ovosResultLabel = makeLabel(ovosPanel, UDim2.fromScale(0.92, 0.1), UDim2.fromScale(0.04, 0.13),
+	"Abra ovos com gemas! Chances calculadas direto da Config.", 14, COLORS.Coins)
+ovosResultLabel.TextWrapped = true
+ovosResultLabel.ZIndex = 6
+local ovosList = makeScrollList(ovosPanel, 0.25)
 
 -- Diária
 local dailyPanel = makeModal("Diária", "RECOMPENSA DIÁRIA")
@@ -697,6 +706,46 @@ rebuildShop = function(state: any)
 	end
 end
 
+local function rebuildOvos(state: any)
+	clearRows(ovosList)
+	for _, egg in ipairs(Config.Eggs) do
+		local row = makeRow(ovosList, 78)
+		if egg.spriteId ~= "" then
+			local icon = Instance.new("ImageLabel")
+			icon.Size = UDim2.fromOffset(52, 52)
+			icon.Position = UDim2.new(0, 10, 0.5, 0)
+			icon.AnchorPoint = Vector2.new(0, 0.5)
+			icon.BackgroundTransparency = 1
+			icon.ScaleType = Enum.ScaleType.Fit
+			icon.Image = egg.spriteId
+			icon.ZIndex = 7
+			icon.Parent = row
+		else
+			local swatch = makeFrame(row, UDim2.fromOffset(48, 48), UDim2.new(0, 10, 0.5, -24), egg.color)
+			swatch.ZIndex = 7
+			corner(swatch, 24)
+		end
+		rowLabel(row, UDim2.fromScale(0.5, 0.36), UDim2.new(0, 68, 0.08, 0), egg.name, 16, COLORS.Text)
+		local chanceParts = {}
+		for _, entry in ipairs(Config.eggChances(egg.biome)) do
+			table.insert(chanceParts, entry.creature.name .. " " .. string.format("%.0f%%", entry.chance * 100))
+		end
+		local chancesLbl = rowLabel(row, UDim2.fromScale(0.52, 0.48), UDim2.new(0, 68, 0.46, 0),
+			table.concat(chanceParts, " • "), 12, COLORS.Muted)
+		chancesLbl.TextWrapped = true
+		local canAfford = state.gems >= egg.gemCost
+		local openBtn = rowButton(row, UDim2.fromScale(0.26, 0.64), UDim2.fromScale(0.71, 0.18),
+			egg.gemCost .. " gemas", if canAfford then MODAL_COLORS.Ovos else COLORS.Panel)
+		ensureMinTouchTarget(openBtn, 44, 44)
+		if canAfford then
+			local eggId = egg.id
+			openBtn.Activated:Connect(function()
+				Remotes.Action:FireServer("openEgg", eggId)
+			end)
+		end
+	end
+end
+
 local function rebuildDaily(state: any)
 	clearRows(dailyGrid)
 	local daily = state.daily
@@ -870,6 +919,7 @@ end
 -- Renderização do estado --------------------------------------------------------
 local lastEventSeq = -1
 local lastDamageSeq = -1
+local lastEggSeq = 0
 local lastMessage = ""
 local lastListSignature = ""
 
@@ -988,10 +1038,22 @@ local function render(state: any)
 	end
 	lastEventSeq = state.eventSeq
 
+	if state.eggResult and state.eggResult.seq ~= lastEggSeq then
+		lastEggSeq = state.eggResult.seq
+		local rolled = Config.CreatureById[state.eggResult.creatureId]
+		if rolled then
+			if state.eggResult.isDuplicate then
+				ovosResultLabel.Text = "Você tirou " .. rolled.name .. " (" .. rolled.rarity .. ") — repetida: +" .. state.eggResult.gemsRefunded .. " gemas!"
+			else
+				ovosResultLabel.Text = "NOVO! Você conseguiu " .. rolled.name .. " (" .. rolled.rarity .. ")!"
+			end
+		end
+	end
+
 	-- Só reconstrói as listas quando algo relevante muda (não a cada tick,
 	-- para não cancelar cliques nos botões dos modais).
 	local signatureParts = {
-		tostring(state.level), state.biomeId, tostring(state.rebirthMult), tostring(state.damageMult),
+		tostring(state.level), tostring(state.gems), state.biomeId, tostring(state.rebirthMult), tostring(state.damageMult),
 		tostring(state.daily.canClaim), tostring(state.daily.streak), tostring(state.daily.nextIndex),
 		shopTab, rankingKind,
 		tostring(state.settings.music), tostring(state.settings.sfx),
@@ -1023,6 +1085,7 @@ local function render(state: any)
 		rebuildCreatures(state)
 		rebuildBiomes(state)
 		rebuildShop(state)
+		rebuildOvos(state)
 		rebuildDaily(state)
 		rebuildQuests(state)
 		rebuildDex(state)

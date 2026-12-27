@@ -44,11 +44,11 @@ terceiros). Marque `[x]` ao concluir e testar no Studio.
 - [x] **P1-4 Sons (estrutura).** Toggles música/SFX persistidos + IDs na Config (`""` = mudo); falta só colar IDs de áudio reais. Original: Clique/crítico/captura/level up/boss no cliente,
   IDs na Config (`""` = mudo), botão de mudo persistido. *Aceite:* sem
   nenhum ID o jogo roda silencioso sem erro; mudo persiste entre sessões.
-- [ ] **P1-5 Gacha de criaturas com gemas.** Ovo/cápsula por bioma custando
-  gemas, sorteio de raridade no servidor com pesos na Config, animação
-  simples no HUD, repetida vira gemas (reusar regra atual). *Aceite:*
-  sorteio e desconto só no servidor; sem gemas, nada acontece; chances
-  exibidas batem com a Config.
+- [x] **P1-5 Gacha de criaturas com gemas.** Ovo/cápsula por bioma custando
+  gemas (`Config.Eggs`), sorteio de raridade no servidor com `Config.RarityWeight`,
+  repetida vira gemas (reusar regra atual), modal **Ovos** com chances vindas da
+  Config. *Aceite:* sorteio e desconto só no servidor; sem gemas, nada acontece;
+  chances exibidas batem com a Config. *(Implementado; pendente teste no Studio.)*
 - [x] **P1-6 Coleção/dex.** Aba mostrando as 12 criaturas (silhueta se não
   capturada), raridade, DPS atual e nível. *Aceite:* reflete o save real;
   não capturada não vaza sprite (placeholder/silhueta).

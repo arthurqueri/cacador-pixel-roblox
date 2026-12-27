@@ -10,7 +10,7 @@
 --                    | "claimQuest" (arg=questId)
 --                    | "requestLeaderboard" (arg="phase"|"rebirths")
 --                    | "setSetting" (arg={key=string, value=boolean|string})
---                    | "ackOffline" | "completeTutorial"
+--                    | "ackOffline" | "completeTutorial" | "openEgg" (arg=eggId)
 --             Loja Robux usa MarketplaceService direto no cliente (prompt);
 --             posse/recibo são validados no servidor.
 -- StateUpdate (servidor -> cliente)  snapshot completo do estado do jogador

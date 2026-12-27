@@ -47,6 +47,8 @@ type Session = {
 	leaderboard: any, -- { kind, entries = {{name, value}}, error? } ou nil
 	lastLeaderboardAt: { [string]: number },
 	lastLeaderboardWriteAt: number,
+	eggSeq: number,
+	lastEggResult: any, -- { seq, creatureId, isDuplicate, gemsRefunded } ou nil
 }
 
 local sessions: { [Player]: Session } = {}
@@ -257,6 +259,7 @@ local function snapshot(session: Session)
 		quests = questsSnapshot(session),
 		settings = data.settings,
 		leaderboard = session.leaderboard,
+		eggResult = session.lastEggResult,
 	}
 end
 
@@ -673,6 +676,36 @@ Remotes.Action.OnServerEvent:Connect(function(player: Player, action: any, arg: 
 			setMessage(session, "Quest ainda não concluída")
 		end
 		pushState(player)
+	elseif action == "openEgg" and type(arg) == "string" then
+		local egg = Config.EggById[arg]
+		if not egg then
+			setMessage(session, "Ovo inválido")
+		elseif data.gems < egg.gemCost then
+			setMessage(session, "Gemas insuficientes")
+		else
+			data.gems -= egg.gemCost
+			local creature = pickCreature(egg.biome)
+			addQuestProgress(session, "capture", 1)
+			local isDuplicate = data.creatures[creature.id] ~= nil
+			local refunded = 0
+			if isDuplicate then
+				refunded = B.DuplicateCaptureGems
+				data.gems += refunded
+				setMessage(session, egg.name .. ": " .. creature.name .. " (repetida: +" .. refunded .. " gemas)")
+			else
+				data.creatures[creature.id] = 1
+				setMessage(session, egg.name .. ": você obteve " .. creature.name .. "!")
+			end
+			session.eggSeq += 1
+			session.lastEggResult = {
+				seq = session.eggSeq,
+				creatureId = creature.id,
+				isDuplicate = isDuplicate,
+				gemsRefunded = refunded,
+			}
+			PlayerData.save(player, data)
+		end
+		pushState(player)
 	elseif action == "requestLeaderboard" and type(arg) == "string" then
 		local kind = if arg == "rebirths" then "rebirths" else "phase"
 		local now = os.clock()
@@ -755,6 +788,8 @@ local function onPlayerAdded(player: Player)
 		leaderboard = nil,
 		lastLeaderboardAt = {},
 		lastLeaderboardWriteAt = 0,
+		eggSeq = 0,
+		lastEggResult = nil,
 	}
 	sessions[player] = session
 

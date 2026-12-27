@@ -79,6 +79,17 @@ Config.Creatures = {
 -- Peso de aparição por raridade (maior = aparece mais)
 Config.RarityWeight = { comum = 60, raro = 28, epico = 10, lendario = 2 }
 
+-- Ovos / Gacha com gemas (P1-5) -----------------------------------------------
+-- spriteId: decal de assets/sprites/ovo-<bioma>.png; "" = placeholder colorido.
+-- As chances exibidas e o sorteio no servidor usam Config.RarityWeight.
+Config.Eggs = {
+	{ id = "floresta", name = "Ovo da Floresta", biome = "floresta", gemCost = 5, color = Color3.fromRGB(76, 175, 80), spriteId = "" }, -- ovo-floresta.png
+	{ id = "deserto", name = "Ovo do Deserto", biome = "deserto", gemCost = 10, color = Color3.fromRGB(235, 190, 50), spriteId = "" }, -- ovo-deserto.png
+	{ id = "gelo", name = "Ovo de Gelo", biome = "gelo", gemCost = 18, color = Color3.fromRGB(120, 200, 235), spriteId = "" }, -- ovo-gelo.png
+	{ id = "vulcao", name = "Ovo de Vulcão", biome = "vulcao", gemCost = 28, color = Color3.fromRGB(220, 90, 40), spriteId = "" },
+	{ id = "abismo", name = "Ovo do Abismo", biome = "abismo", gemCost = 40, color = Color3.fromRGB(130, 60, 200), spriteId = "" }, -- ovo-abismo.png
+}
+
 -- Recompensa diária (calendário de 7 dias; dia 7 = recompensa grande) --------
 Config.DailyRewards = {
 	{ coins = 100, gems = 0 },
@@ -206,6 +217,30 @@ for _, product in ipairs(Config.Products) do
 	if product.productId ~= 0 then
 		Config.ProductByProductId[product.productId] = product
 	end
+end
+
+Config.EggById = {}
+for _, egg in ipairs(Config.Eggs) do
+	Config.EggById[egg.id] = egg
+end
+
+-- Calcula a chance real (%) de cada criatura de um bioma usando RarityWeight.
+-- Usado tanto no texto da loja de ovos quanto alinhado ao sorteio no servidor.
+function Config.eggChances(biomeId: string)
+	local list = Config.creaturesOfBiome(biomeId)
+	local totalWeight = 0
+	for _, creature in ipairs(list) do
+		totalWeight += Config.RarityWeight[creature.rarity] or 10
+	end
+	local result = {}
+	for _, creature in ipairs(list) do
+		local w = Config.RarityWeight[creature.rarity] or 10
+		table.insert(result, {
+			creature = creature,
+			chance = if totalWeight > 0 then (w / totalWeight) else 0,
+		})
+	end
+	return result
 end
 
 Config.QuestById = {}
