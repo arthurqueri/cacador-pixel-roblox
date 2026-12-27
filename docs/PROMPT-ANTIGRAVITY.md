@@ -41,3 +41,19 @@ REGRAS:
 
 Comece pelo PASSO 1 e 2, me mostre um resumo do que entendeu do projeto e a lista de bugs que achou na revisão, e só depois comece a alterar código.
 ```
+
+## Regra de ouro: commit + push constantes (quota)
+
+Adicione isto ao prompt / cole como mensagem separada no Antigravity:
+
+```
+REGRA OBRIGATÓRIA DE VERSIONAMENTO — vale para toda a sessão:
+A quota da conta pode acabar a qualquer momento e eu troco de conta com frequência. Código alterado e não enviado se perde. Portanto:
+1. NUNCA acumule trabalho sem commit. Ao concluir qualquer alteração coerente (uma correção, um sistema, um ajuste de balanceamento, um doc), faça commit E push imediatamente para origin/main.
+2. Se uma tarefa for grande, quebre em pedaços e faça commit+push de cada pedaço assim que ele estiver consistente, mesmo que a tarefa inteira não tenha acabado. Commit intermediário com mensagem "wip: <o que falta>" é melhor que código preso na máquina.
+3. Antes de começar uma tarefa nova, rode git status: se houver qualquer alteração pendente, commite e dê push antes de seguir.
+4. Depois de cada push, confirme no output que o push foi aceito (sem erro) e me diga o hash curto do commit.
+5. Nunca deixe a sessão terminar com alterações não commitadas. Se perceber que a quota/contexto está acabando, sua última ação deve ser commit+push de tudo que estiver pendente, com mensagem "wip: checkpoint antes de trocar de conta — <resumo do estado e próximo passo>".
+6. Mantenha um arquivo STATUS.md na raiz atualizado a cada push relevante: o que foi feito, o que está pela metade, qual é o próximo passo exato. Assim, qualquer conta/agente novo continua de onde parou só lendo esse arquivo.
+7. Não use branch separada sem me avisar; trabalhe direto na main para nada ficar preso em branch local.
+```
