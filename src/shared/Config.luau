@@ -26,6 +26,11 @@ Config.Balance = {
 	RebirthRequiredLevel = 15,
 	RebirthBonusPerRebirth = 0.5, -- +50% de dano (clique e DPS) por rebirth
 	DuplicateCaptureGems = 3, -- captura repetida vira gemas
+	BaseCreatureSlots = 8, -- criaturas que contam para o DPS (as de maior DPS)
+	OfflineCapSeconds = 8 * 3600, -- teto de ganhos offline: 8h
+	OfflineFactor = 0.5, -- offline rende 50% do DPS passivo, em moedas
+	OfflineMinSeconds = 60, -- abaixo disso nem mostra o modal de boas-vindas
+	LeaderboardWriteSeconds = 120, -- throttle de escrita no OrderedDataStore
 }
 
 -- Custos de upgrade: custo = Base * Growth ^ nívelAtual
@@ -72,6 +77,66 @@ Config.Creatures = {
 -- Peso de aparição por raridade (maior = aparece mais)
 Config.RarityWeight = { comum = 60, raro = 28, epico = 10, lendario = 2 }
 
+-- Recompensa diária (calendário de 7 dias; dia 7 = recompensa grande) --------
+Config.DailyRewards = {
+	{ coins = 100, gems = 0 },
+	{ coins = 250, gems = 1 },
+	{ coins = 600, gems = 2 },
+	{ coins = 1500, gems = 3 },
+	{ coins = 4000, gems = 5 },
+	{ coins = 10000, gems = 8 },
+	{ coins = 30000, gems = 25 },
+}
+
+-- Quests diárias -------------------------------------------------------------
+-- Pool sorteado deterministicamente por dia (3 por dia). kind é contado no
+-- servidor: defeat | capture | evolve | boss | upgrade.
+Config.QuestsPerDay = 3
+Config.QuestPool = {
+	{ id = "derrotar10", kind = "defeat", target = 10, rewardGems = 2, text = "Derrote 10 criaturas" },
+	{ id = "derrotar30", kind = "defeat", target = 30, rewardGems = 5, text = "Derrote 30 criaturas" },
+	{ id = "derrotar75", kind = "defeat", target = 75, rewardGems = 10, text = "Derrote 75 criaturas" },
+	{ id = "capturar1", kind = "capture", target = 1, rewardGems = 3, text = "Capture 1 criatura" },
+	{ id = "capturar3", kind = "capture", target = 3, rewardGems = 8, text = "Capture 3 criaturas" },
+	{ id = "evoluir2", kind = "evolve", target = 2, rewardGems = 3, text = "Evolua criaturas 2 vezes" },
+	{ id = "evoluir5", kind = "evolve", target = 5, rewardGems = 7, text = "Evolua criaturas 5 vezes" },
+	{ id = "boss1", kind = "boss", target = 1, rewardGems = 6, text = "Derrote 1 boss" },
+	{ id = "upgrade3", kind = "upgrade", target = 3, rewardGems = 3, text = "Compre 3 upgrades" },
+	{ id = "upgrade8", kind = "upgrade", target = 8, rewardGems = 7, text = "Compre 8 upgrades" },
+}
+
+-- Loja: gamepasses (compra única) --------------------------------------------
+-- gamePassId = 0 => ainda não criado no Creator Dashboard: a loja mostra
+-- "Em breve" e nenhum efeito é aplicado. Preço é só exibição; o preço real
+-- é o configurado no Dashboard.
+Config.Gamepasses = {
+	{ id = "autoclique", name = "Auto-Clique", desc = "Ataca sozinho 1x por segundo", priceRobux = 99, gamePassId = 0 },
+	{ id = "moedas2x", name = "2x Moedas", desc = "Dobra as moedas de cada vitória", priceRobux = 199, gamePassId = 0 },
+	{ id = "dano2x", name = "2x Dano", desc = "Dobra dano de clique e DPS", priceRobux = 199, gamePassId = 0 },
+	{ id = "sorte", name = "Sorte de Captura", desc = "Dobra a chance de capturar", priceRobux = 249, gamePassId = 0 },
+	{ id = "slots", name = "+4 Slots de Criatura", desc = "Mais 4 criaturas contam para o DPS", priceRobux = 299, gamePassId = 0, extraSlots = 4 },
+	{ id = "vip", name = "VIP Caçador", desc = "Tag VIP + 1.5x moedas para sempre", priceRobux = 399, gamePassId = 0 },
+}
+
+-- Loja: developer products (repetíveis) --------------------------------------
+-- productId = 0 => "Em breve". kind: gems (credita gemas) | boost (2x dano
+-- temporário). ProcessReceipt idempotente no servidor.
+Config.Products = {
+	{ id = "gemas50", name = "50 Gemas", desc = "Pacote inicial de gemas", priceRobux = 49, productId = 0, kind = "gems", gems = 50 },
+	{ id = "gemas250", name = "250 Gemas", desc = "Melhor valor", priceRobux = 199, productId = 0, kind = "gems", gems = 250 },
+	{ id = "gemas750", name = "750 Gemas", desc = "Pacote do caçador lendário", priceRobux = 499, productId = 0, kind = "gems", gems = 750 },
+	{ id = "boostdano", name = "2x Dano (15 min)", desc = "Dobra todo o dano por 15 minutos", priceRobux = 49, productId = 0, kind = "boost", boostSeconds = 15 * 60 },
+}
+
+-- Sons (placeholder): cole IDs de áudio para ativar; "" = silencioso --------
+Config.Sounds = {
+	MusicId = "",
+	ClickId = "",
+	CritId = "",
+	CaptureId = "",
+	LevelUpId = "",
+}
+
 -- Índices rápidos ------------------------------------------------------------
 Config.CreatureById = {}
 for _, creature in ipairs(Config.Creatures) do
@@ -108,6 +173,37 @@ function Config.creatureDps(creatureId: string, level: number): number
 		return 0
 	end
 	return def.dpsBase * (1 + Config.Upgrades.Evolve.DpsGrowthPerLevel * (level - 1))
+end
+
+Config.GamepassById = {}
+for _, pass in ipairs(Config.Gamepasses) do
+	Config.GamepassById[pass.id] = pass
+end
+
+Config.ProductById = {}
+Config.ProductByProductId = {}
+for _, product in ipairs(Config.Products) do
+	Config.ProductById[product.id] = product
+	if product.productId ~= 0 then
+		Config.ProductByProductId[product.productId] = product
+	end
+end
+
+Config.QuestById = {}
+for _, quest in ipairs(Config.QuestPool) do
+	Config.QuestById[quest.id] = quest
+end
+
+-- Quests do dia: seleção determinística a partir do número do dia (UTC),
+-- igual para todos os jogadores e sem precisar salvar a lista.
+function Config.questsForDay(dayNumber: number)
+	local pool = Config.QuestPool
+	local result = {}
+	local start = dayNumber % #pool
+	for i = 0, Config.QuestsPerDay - 1 do
+		table.insert(result, pool[((start + i) % #pool) + 1])
+	end
+	return result
 end
 
 return Config
