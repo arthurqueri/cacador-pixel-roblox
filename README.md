@@ -32,27 +32,57 @@ o dano permanente. Tema, nomes e criaturas são originais.
 ## Estrutura do projeto
 
 ```
-roblox-monster-hunter/
-├── default.project.json      # projeto Rojo
-└── src/
-    ├── shared/               # -> ReplicatedStorage.Shared
-    │   ├── Config.luau       # criaturas, biomas, balanceamento, spriteIds
-    │   └── Remotes.luau      # definição dos RemoteEvents
-    ├── server/               # -> ServerScriptService
-    │   ├── Main.server.luau  # combate, captura, upgrades, boss, rebirth
-    │   └── PlayerData.luau   # DataStore + autosave + fallback
-    └── client/               # -> StarterPlayer.StarterPlayerScripts
-        └── Main.client.luau  # HUD inteiro criado por código
+cacador-pixel-roblox/
+├── default.project.json      # projeto Rojo 7
+├── src/
+│   ├── shared/               # -> ReplicatedStorage.Shared
+│   │   ├── Config.luau       # criaturas, biomas, balanceamento, sprites, sons
+│   │   ├── Format.luau       # formatação K/M/B/T e duração
+│   │   └── Remotes.luau      # definição dos RemoteEvents
+│   ├── server/               # -> ServerScriptService
+│   │   ├── Main.server.luau  # combate, captura, upgrades, boss, rebirth, loja, ranking
+│   │   └── PlayerData.luau   # DataStore + autosave + proteção contra falha + fallback
+│   └── client/               # -> StarterPlayer.StarterPlayerScripts
+│       └── Main.client.luau  # HUD inteiro criado por código
+├── assets/                   # PNGs originais (sprites/, backgrounds/, icons/)
+└── docs/                     # BACKLOG, BALANCE, ASSETS, MODAIS-E-LOJA
 ```
 
 ## Opção A — Abrir com Rojo (recomendado)
 
-1. Instale o [Rojo](https://rojo.space/) e o plugin do Rojo no Roblox Studio.
-2. Nesta pasta, rode `rojo serve`.
-3. Abra um lugar vazio (Baseplate) no Studio, abra o plugin do Rojo e clique
-   em **Connect**. Os scripts aparecem nos serviços certos automaticamente.
-4. Aperte **Play** para testar. O mapa/baseplate não importa: o jogo é só HUD
-   (você pode apagar o chão depois, se quiser).
+1. Instale a CLI do [Rojo](https://rojo.space/) (v7) e o plugin do Rojo no
+   Roblox Studio.
+2. Na raiz deste repositório (`cacador-pixel-roblox`), rode:
+   ```bash
+   rojo serve
+   ```
+   (Alternativa sem servidor ao vivo: `rojo build -o cacador-pixel.rbxl` e abra
+   o arquivo gerado direto no Studio.)
+3. Abra um lugar vazio (**Baseplate**) no Roblox Studio.
+4. No plugin do Rojo, clique em **Connect** (porta padrão `34872`). Os scripts
+   aparecem automaticamente em:
+   - `ReplicatedStorage > Shared` (`Config`, `Format`, `Remotes`)
+   - `ServerScriptService` (`Main`, `PlayerData`)
+   - `StarterPlayer > StarterPlayerScripts` (`Main`)
+5. Aperte **Play** para testar. O mapa/baseplate não importa: o jogo é só HUD.
+   Sempre que editar um `.luau`, o Rojo sincroniza sozinho — aperte Stop/Play
+   para recarregar scripts de servidor.
+
+### Checklist do primeiro teste no Studio
+
+1. Abra **View > Output** e confira que não há erros vermelhos.
+2. Clique na criatura central: HP cai, dano flutuante aparece e moedas/XP sobem
+   ao derrotar.
+3. Faça uma captura e confira se a criatura aparece em **Criaturas** e **Dex**
+   (e se o DPS automático começa a agir).
+4. Compre upgrades (**Dano de clique** / **Crítico**) e evolua uma criatura.
+5. Abra **Biomas** e confira que clicar no bioma **ATUAL** não reseta a fase.
+6. Abra **Loja**, **Diária**, **Códigos** (`BEMVINDO`), **Quests**, **Ranking**
+   (troque entre *Fase máxima* e *Rebirths*) e **Config**.
+7. Teste no emulador mobile (**Test > Device**) e confira se os botões têm
+   toque confortável (mínimo 44px) e não sobrepõem o card central.
+8. Chegue à fase 10 para validar o **boss** com timer de 30s.
+9. (Com API ativa) Stop → Play e confirme que o progresso persistiu.
 
 ## Opção B — Copiar os scripts manualmente no Studio
 
